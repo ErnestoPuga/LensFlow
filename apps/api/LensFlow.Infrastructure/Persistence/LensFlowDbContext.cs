@@ -1,0 +1,41 @@
+using LensFlow.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace LensFlow.Infrastructure.Persistence;
+
+public sealed class LensFlowDbContext
+    : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
+{
+    public LensFlowDbContext(DbContextOptions<LensFlowDbContext> options)
+        : base(options)
+    {
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<ApplicationUser>()
+            .ToTable("Users", "security");
+
+        modelBuilder.Entity<IdentityRole<Guid>>()
+            .ToTable("Roles", "security");
+
+        modelBuilder.Entity<IdentityUserRole<Guid>>()
+            .ToTable("UserRoles", "security");
+
+        modelBuilder.Entity<IdentityUserClaim<Guid>>()
+            .ToTable("UserClaims", "security");
+
+        modelBuilder.Entity<IdentityUserLogin<Guid>>()
+            .ToTable("UserLogins", "security");
+
+        modelBuilder.Entity<IdentityRoleClaim<Guid>>()
+            .ToTable("RoleClaims", "security");
+
+        modelBuilder.Entity<IdentityUserToken<Guid>>()
+            .ToTable("UserTokens", "security");
+    }
+}
