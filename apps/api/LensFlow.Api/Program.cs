@@ -1,10 +1,12 @@
+using LensFlow.Infrastructure.Identity;
 using LensFlow.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddInfrastructure(builder.Configuration);
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-
+builder.Services.AddAuthorization();
+builder.Services.AddControllers();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -33,6 +35,16 @@ app.MapGet("/weatherforecast", () =>
     return forecast;
 })
 .WithName("GetWeatherForecast");
+app.UseHttpsRedirection();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+await IdentitySeeder.SeedAsync(
+    app.Services,
+    app.Configuration);
+    
+app.MapControllers();
 
 app.Run();
 
