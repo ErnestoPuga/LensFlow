@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="../../tests/LensFlow.IntegrationTests/LensFlow.IntegrationTests.csproj" />
+  <Project Path="../../tests/LensFlow.UnitTests/LensFlow.UnitTests.csproj" />
+  <Project Path="LensFlow.Api/LensFlow.Api.csproj" />
+  <Project Path="LensFlow.Application/LensFlow.Application.csproj" />
+  <Project Path="LensFlow.Domain/LensFlow.Domain.csproj" />
+  <Project Path="LensFlow.Infrastructure/LensFlow.Infrastructure.csproj" />
+</Solution>

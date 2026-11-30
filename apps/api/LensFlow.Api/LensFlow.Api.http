@@ -1,0 +1,6 @@
+@LensFlow.Api_HostAddress = http://localhost:5132
+
+GET {{LensFlow.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
