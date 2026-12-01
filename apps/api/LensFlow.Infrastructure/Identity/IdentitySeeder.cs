@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using LensFlow.Application.Common.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +36,42 @@ public static class IdentitySeeder
                 throw new InvalidOperationException(
                     "Unable to create Administrator role: " +
                     string.Join(", ", roleResult.Errors.Select(e => e.Description)));
+            }
+        }
+
+        var administratorRoleEntity =
+            await roleManager.FindByNameAsync(administratorRole)
+            ?? throw new InvalidOperationException(
+                "Administrator role could not be found.");
+
+        var currentClaims =
+            await roleManager.GetClaimsAsync(administratorRoleEntity);
+
+        foreach (var permission in Permissions.All)
+        {
+            var exists = currentClaims.Any(claim =>
+                claim.Type == CustomClaimTypes.Permission &&
+                claim.Value == permission);
+
+            if (exists)
+            {
+                continue;
+            }
+
+            var claimResult = await roleManager.AddClaimAsync(
+                administratorRoleEntity,
+                new Claim(
+                    CustomClaimTypes.Permission,
+                    permission));
+
+            if (!claimResult.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    $"Unable to assign permission '{permission}' " +
+                    "to Administrator role: " +
+                    string.Join(
+                        ", ",
+                        claimResult.Errors.Select(e => e.Description)));
             }
         }
 

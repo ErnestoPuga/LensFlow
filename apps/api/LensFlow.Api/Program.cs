@@ -1,3 +1,4 @@
+using LensFlow.Application.Common.Authorization;
 using LensFlow.Infrastructure.Identity;
 using LensFlow.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
@@ -5,7 +6,18 @@ builder.Services.AddInfrastructure(builder.Configuration);
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var permission in Permissions.All)
+    {
+        options.AddPolicy(
+            permission,
+            policy =>
+                policy.RequireClaim(
+                    CustomClaimTypes.Permission,
+                    permission));
+    }
+});
 builder.Services.AddControllers();
 var app = builder.Build();
 
@@ -43,7 +55,7 @@ app.UseAuthorization();
 await IdentitySeeder.SeedAsync(
     app.Services,
     app.Configuration);
-    
+
 app.MapControllers();
 
 app.Run();

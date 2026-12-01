@@ -1,0 +1,57 @@
+namespace LensFlow.Application.Common.Authorization;
+
+public static class Permissions
+{
+    public static class Users
+    {
+        public const string View = "Users.View";
+        public const string Manage = "Users.Manage";
+    }
+
+    public static class Roles
+    {
+        public const string View = "Roles.View";
+        public const string Manage = "Roles.Manage";
+    }
+
+    public static class Branches
+    {
+        public const string View = "Branches.View";
+        public const string Manage = "Branches.Manage";
+    }
+
+    public static class Warehouses
+    {
+        public const string View = "Warehouses.View";
+        public const string Manage = "Warehouses.Manage";
+    }
+
+    public static class Settings
+    {
+        public const string Manage = "Settings.Manage";
+    }
+
+    public static class Audit
+    {
+        public const string View = "Audit.View";
+    }
+
+    public static IReadOnlyCollection<string> All { get; } =
+        new[]
+        {
+            Users.View,
+            Users.Manage,
+
+            Roles.View,
+            Roles.Manage,
+
+            Branches.View,
+            Branches.Manage,
+
+            Warehouses.View,
+            Warehouses.Manage,
+
+            Settings.Manage,
+            Audit.View
+        };
+}
