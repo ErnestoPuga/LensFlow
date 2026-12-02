@@ -2,12 +2,14 @@ using LensFlow.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-
+using LensFlow.Domain.Configuration;
 namespace LensFlow.Infrastructure.Persistence;
 
 public sealed class LensFlowDbContext
     : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
 {
+    public DbSet<Branch> Branches => Set<Branch>();
+
     public LensFlowDbContext(DbContextOptions<LensFlowDbContext> options)
         : base(options)
     {
@@ -37,5 +39,8 @@ public sealed class LensFlowDbContext
 
         modelBuilder.Entity<IdentityUserToken<Guid>>()
             .ToTable("UserTokens", "security");
+
+        modelBuilder.ApplyConfigurationsFromAssembly(
+            typeof(LensFlowDbContext).Assembly);
     }
 }
