@@ -40,6 +40,193 @@ public sealed class UsersController : ControllerBase
         return Ok(users);
     }
 
+    [HttpGet("{id:guid}")]
+    [Authorize(Policy = Permissions.Users.View)]
+    public async Task<ActionResult<UserDetailsResponse>> GetById(Guid id)
+    {
+        var user = await _userManager.FindByIdAsync(id.ToString());
+
+        if (user is null)
+        {
+            return NotFound(new
+            {
+                code = "USER_NOT_FOUND",
+                message = "The requested user was not found."
+            });
+        }
+
+        var roles = await _userManager.GetRolesAsync(user);
+
+        return Ok(new UserDetailsResponse(
+            user.Id,
+            user.Email ?? string.Empty,
+            user.FirstName,
+            user.LastName,
+            user.IsActive,
+            user.EmailConfirmed,
+            user.CreatedAtUtc,
+            roles.ToArray()));
+    }
+
+    [HttpPut("{id:guid}")]
+    [Authorize(Policy = Permissions.Users.Manage)]
+    public async Task<ActionResult<UserDetailsResponse>> Update(
+        Guid id,
+        UpdateUserRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Email) ||
+            string.IsNullOrWhiteSpace(request.FirstName) ||
+            string.IsNullOrWhiteSpace(request.LastName))
+        {
+            return BadRequest(new
+            {
+                code = "INVALID_REQUEST",
+                message = "Email, first name and last name are required."
+            });
+        }
+
+        var user = await _userManager.FindByIdAsync(id.ToString());
+
+        if (user is null)
+        {
+            return NotFound(new
+            {
+                code = "USER_NOT_FOUND",
+                message = "The requested user was not found."
+            });
+        }
+
+        var email = request.Email.Trim();
+
+        var userWithSameEmail =
+            await _userManager.FindByEmailAsync(email);
+
+        if (userWithSameEmail is not null &&
+            userWithSameEmail.Id != user.Id)
+        {
+            return Conflict(new
+            {
+                code = "EMAIL_ALREADY_EXISTS",
+                message = "A user with this email already exists."
+            });
+        }
+
+        user.FirstName = request.FirstName.Trim();
+        user.LastName = request.LastName.Trim();
+
+        var setEmailResult =
+            await _userManager.SetEmailAsync(user, email);
+
+        if (!setEmailResult.Succeeded)
+        {
+            return BadRequest(new
+            {
+                code = "EMAIL_UPDATE_FAILED",
+                message = "The email could not be updated.",
+                errors = setEmailResult.Errors.Select(error => new
+                {
+                    code = error.Code,
+                    description = error.Description
+                })
+            });
+        }
+
+        var setUserNameResult =
+            await _userManager.SetUserNameAsync(user, email);
+
+        if (!setUserNameResult.Succeeded)
+        {
+            return BadRequest(new
+            {
+                code = "USERNAME_UPDATE_FAILED",
+                message = "The username could not be updated.",
+                errors = setUserNameResult.Errors.Select(error => new
+                {
+                    code = error.Code,
+                    description = error.Description
+                })
+            });
+        }
+
+        var updateResult =
+            await _userManager.UpdateAsync(user);
+
+        if (!updateResult.Succeeded)
+        {
+            return BadRequest(new
+            {
+                code = "USER_UPDATE_FAILED",
+                message = "The user could not be updated.",
+                errors = updateResult.Errors.Select(error => new
+                {
+                    code = error.Code,
+                    description = error.Description
+                })
+            });
+        }
+
+        var roles =
+            await _userManager.GetRolesAsync(user);
+
+        return Ok(new UserDetailsResponse(
+            user.Id,
+            user.Email ?? string.Empty,
+            user.FirstName,
+            user.LastName,
+            user.IsActive,
+            user.EmailConfirmed,
+            user.CreatedAtUtc,
+            roles.ToArray()));
+    }
+
+    [HttpPatch("{id:guid}/status")]
+    [Authorize(Policy = Permissions.Users.Manage)]
+    public async Task<ActionResult<UserDetailsResponse>> UpdateStatus(
+        Guid id,
+        UpdateUserStatusRequest request)
+    {
+        var user = await _userManager.FindByIdAsync(id.ToString());
+
+        if (user is null)
+        {
+            return NotFound(new
+            {
+                code = "USER_NOT_FOUND",
+                message = "The requested user was not found."
+            });
+        }
+
+        user.IsActive = request.IsActive;
+
+        var result = await _userManager.UpdateAsync(user);
+
+        if (!result.Succeeded)
+        {
+            return BadRequest(new
+            {
+                code = "USER_STATUS_UPDATE_FAILED",
+                message = "The user status could not be updated.",
+                errors = result.Errors.Select(error => new
+                {
+                    code = error.Code,
+                    description = error.Description
+                })
+            });
+        }
+
+        var roles = await _userManager.GetRolesAsync(user);
+
+        return Ok(new UserDetailsResponse(
+            user.Id,
+            user.Email ?? string.Empty,
+            user.FirstName,
+            user.LastName,
+            user.IsActive,
+            user.EmailConfirmed,
+            user.CreatedAtUtc,
+            roles.ToArray()));
+    }
+
     [HttpPost]
     [Authorize(Policy = Permissions.Users.Manage)]
     public async Task<ActionResult<UserListItemResponse>> Create(
