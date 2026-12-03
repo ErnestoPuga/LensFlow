@@ -3,12 +3,17 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using LensFlow.Domain.Configuration;
+
 namespace LensFlow.Infrastructure.Persistence;
 
 public sealed class LensFlowDbContext
     : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>
 {
+
+    public DbSet<GeneralSettings> GeneralSettings =>
+    Set<GeneralSettings>();
     public DbSet<Branch> Branches => Set<Branch>();
+    public DbSet<Warehouse> Warehouses => Set<Warehouse>();
 
     public LensFlowDbContext(DbContextOptions<LensFlowDbContext> options)
         : base(options)

@@ -28,6 +28,7 @@ public static class Permissions
 
     public static class Settings
     {
+        public const string View = "Settings.View";
         public const string Manage = "Settings.Manage";
     }
 
@@ -51,6 +52,7 @@ public static class Permissions
             Warehouses.View,
             Warehouses.Manage,
 
+            Settings.View,
             Settings.Manage,
             Audit.View
         };
