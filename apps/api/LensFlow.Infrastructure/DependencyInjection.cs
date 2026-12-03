@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using LensFlow.Application.Common.Auditing;
+using LensFlow.Infrastructure.Auditing;
 
 namespace LensFlow.Infrastructure;
 
@@ -21,6 +23,12 @@ public static class DependencyInjection
 
         services.AddDbContext<LensFlowDbContext>(options =>
             options.UseSqlServer(connectionString));
+
+        services.AddHttpContextAccessor();
+
+        services.AddScoped<
+            ICurrentUserContext,
+            HttpCurrentUserContext>();
 
         services
             .AddAuthentication(IdentityConstants.ApplicationScheme)
