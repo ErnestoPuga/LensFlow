@@ -1,0 +1,25 @@
+export const AppPermissions = {
+  users: {
+    view: 'Users.View',
+    manage: 'Users.Manage',
+  },
+  roles: {
+    view: 'Roles.View',
+    manage: 'Roles.Manage',
+  },
+  branches: {
+    view: 'Branches.View',
+    manage: 'Branches.Manage',
+  },
+  warehouses: {
+    view: 'Warehouses.View',
+    manage: 'Warehouses.Manage',
+  },
+  settings: {
+    view: 'Settings.View',
+    manage: 'Settings.Manage',
+  },
+  audit: {
+    view: 'Audit.View',
+  },
+} as const;

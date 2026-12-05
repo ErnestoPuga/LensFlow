@@ -1,0 +1,236 @@
+.dashboard {
+  width: min(100%, 80rem);
+  margin: 0 auto;
+}
+
+.page-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.65rem;
+  color: var(--color-primary);
+  font-size: 0.73rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.page-heading h1 {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+}
+
+.page-heading > div > p:last-child {
+  margin: 0.8rem 0 0;
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+.status-card {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-width: 17rem;
+  padding: 0.85rem 1rem;
+  background: #eef3ff;
+  border: 1px solid #d5e0ff;
+  border-radius: 1rem;
+}
+
+.status-icon {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: var(--color-primary);
+  border-radius: 50%;
+}
+
+.status-card > span:last-child {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.status-card strong {
+  color: #3157bf;
+  font-size: 0.82rem;
+}
+
+.status-card small {
+  color: #7181a4;
+  font-size: 0.7rem;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 2.5rem;
+}
+
+.summary-grid article {
+  display: grid;
+  gap: 0.4rem;
+  min-height: 8.5rem;
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: 1.1rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.summary-grid article > span {
+  color: var(--color-text-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.summary-grid article > strong {
+  align-self: end;
+  color: var(--color-navy);
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.summary-grid article > strong.text-value {
+  font-size: 1.35rem;
+}
+
+.summary-grid article > small {
+  color: #94a3b8;
+  font-size: 0.72rem;
+}
+
+.section-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.section-heading h2 {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+.section-heading p {
+  margin: 0.3rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.84rem;
+}
+
+.section-heading > span {
+  color: #94a3b8;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.section-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.section-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 6rem;
+  padding: 1rem;
+  color: inherit;
+  text-decoration: none;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
+}
+
+.section-card:hover {
+  border-color: #bed0ff;
+  box-shadow: 0 12px 24px rgb(15 23 42 / 8%);
+  transform: translateY(-2px);
+}
+
+.section-badge {
+  display: grid;
+  width: 2.7rem;
+  height: 2.7rem;
+  place-items: center;
+  color: #3157bf;
+  font-size: 0.72rem;
+  font-weight: 850;
+  letter-spacing: 0.04em;
+  background: #eef3ff;
+  border: 1px solid #d5e0ff;
+  border-radius: 0.65rem;
+}
+
+.section-copy {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.section-copy strong {
+  color: var(--color-navy);
+  font-size: 0.9rem;
+}
+
+.section-copy small {
+  color: var(--color-text-muted);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.section-action {
+  color: #3157bf;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+@media (max-width: 760px) {
+  .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .status-card {
+    width: 100%;
+  }
+
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-grid article {
+    min-height: 7rem;
+  }
+
+  .section-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .section-heading > span {
+    display: none;
+  }
+}

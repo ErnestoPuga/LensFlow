@@ -3,6 +3,28 @@ using LensFlow.Infrastructure.Identity;
 using LensFlow.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddInfrastructure(builder.Configuration);
+
+const string frontendCorsPolicy = "Frontend";
+
+var frontendOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>()
+    ?? Array.Empty<string>();
+
+if (frontendOrigins.Length > 0)
+{
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy(
+            frontendCorsPolicy,
+            policy => policy
+                .WithOrigins(frontendOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials());
+    });
+}
+
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
@@ -48,6 +70,11 @@ app.MapGet("/weatherforecast", () =>
 })
 .WithName("GetWeatherForecast");
 app.UseHttpsRedirection();
+
+if (frontendOrigins.Length > 0)
+{
+    app.UseCors(frontendCorsPolicy);
+}
 
 app.UseAuthentication();
 app.UseAuthorization();

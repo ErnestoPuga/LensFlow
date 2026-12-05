@@ -1,0 +1,122 @@
+<main class="login-page">
+  <section class="brand-panel" aria-label="LensFlow">
+    <div class="brand-lockup">
+      <span class="brand-symbol" aria-hidden="true"><span></span></span>
+      <span>
+        <strong>LensFlow</strong>
+        <small>by HPXpert</small>
+      </span>
+    </div>
+
+    <div class="brand-message">
+      <p class="eyebrow">Operación inteligente</p>
+      <h1>Claridad para cada etapa de tu laboratorio.</h1>
+      <p>
+        Una plataforma diseñada para conectar configuración, ventas y
+        producción en Lens Art.
+      </p>
+    </div>
+
+    <div class="optical-art" aria-hidden="true">
+      <span class="ring ring-one"></span>
+      <span class="ring ring-two"></span>
+      <span class="ring ring-three"></span>
+      <span class="axis axis-horizontal"></span>
+      <span class="axis axis-vertical"></span>
+    </div>
+
+    <p class="brand-footer">Lens Art · Plataforma empresarial</p>
+  </section>
+
+  <section class="form-panel">
+    <div class="login-card">
+      <div class="mobile-brand">
+        <span class="brand-symbol" aria-hidden="true"><span></span></span>
+        <strong>LensFlow</strong>
+      </div>
+
+      <div class="login-heading">
+        <p class="eyebrow">Acceso seguro</p>
+        <h2>Bienvenido de nuevo</h2>
+        <p>Ingresa con tu cuenta corporativa para continuar.</p>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="form-alert" role="alert">
+          <span aria-hidden="true">!</span>
+          <p>{{ errorMessage() }}</p>
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="field">
+          <label for="email">Correo electrónico</label>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            autocomplete="username"
+            placeholder="nombre@empresa.com"
+            [attr.aria-invalid]="
+              submitted() && form.controls.email.invalid
+            "
+          />
+          @if (submitted() && form.controls.email.hasError('required')) {
+            <small class="field-error">El correo es obligatorio.</small>
+          } @else if (submitted() && form.controls.email.hasError('email')) {
+            <small class="field-error">Ingresa un correo válido.</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="password">Contraseña</label>
+          <div class="password-field">
+            <input
+              id="password"
+              [type]="passwordVisible() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="current-password"
+              placeholder="Ingresa tu contraseña"
+              [attr.aria-invalid]="
+                submitted() && form.controls.password.invalid
+              "
+            />
+            <button
+              type="button"
+              [attr.aria-label]="
+                passwordVisible() ? 'Ocultar contraseña' : 'Mostrar contraseña'
+              "
+              (click)="togglePasswordVisibility()"
+            >
+              {{ passwordVisible() ? 'Ocultar' : 'Mostrar' }}
+            </button>
+          </div>
+          @if (submitted() && form.controls.password.hasError('required')) {
+            <small class="field-error">La contraseña es obligatoria.</small>
+          }
+        </div>
+
+        <button
+          class="submit-button"
+          type="submit"
+          [disabled]="submitting() || checkingSession()"
+        >
+          @if (submitting() || checkingSession()) {
+            <span class="spinner" aria-hidden="true"></span>
+          }
+          {{
+            checkingSession()
+              ? 'Validando sesión…'
+              : submitting()
+                ? 'Ingresando…'
+                : 'Iniciar sesión'
+          }}
+        </button>
+      </form>
+
+      <p class="security-note">
+        La sesión se protege mediante una cookie segura y HttpOnly.
+      </p>
+    </div>
+  </section>
+</main>

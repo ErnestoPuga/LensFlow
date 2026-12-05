@@ -1,0 +1,18 @@
+@if (notificationService.notification(); as notification) {
+  <div
+    class="notification"
+    [class]="notification.kind"
+    role="alert"
+    aria-live="assertive"
+  >
+    <span class="notification-indicator" aria-hidden="true"></span>
+    <p>{{ notification.message }}</p>
+    <button
+      type="button"
+      aria-label="Cerrar mensaje"
+      (click)="notificationService.dismiss()"
+    >
+      ×
+    </button>
+  </div>
+}

@@ -1,0 +1,83 @@
+<aside class="sidebar" aria-label="Navegación principal">
+  <a
+    class="brand"
+    routerLink="/configuracion"
+    aria-label="LensFlow by HPXpert, ir al inicio"
+    (click)="navigate.emit()"
+  >
+    <span class="brand-mark" aria-hidden="true">
+      <i></i><i></i><i></i><i></i>
+    </span>
+    <span class="brand-copy">
+      <strong>LensFlow</strong>
+      <small>by HPXpert</small>
+      <span>Gestión integral de laboratorio</span>
+    </span>
+  </a>
+
+  <p class="navigation-label">Navigation</p>
+
+  <nav class="navigation">
+    @for (module of modules(); track module.id) {
+      <section
+        class="nav-module"
+        [class.open]="openModuleId() === module.id"
+        [class.active]="navigation.currentModule()?.id === module.id"
+      >
+        <button
+          class="module-toggle"
+          type="button"
+          [attr.aria-expanded]="openModuleId() === module.id"
+          [attr.aria-controls]="'module-' + module.id"
+          (click)="toggleModule(module.id)"
+        >
+          <span class="module-title">
+            <lf-nav-icon [name]="module.icon" />
+            <span>{{ module.label }}</span>
+          </span>
+          <svg class="chevron" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="m7 5 5 5-5 5" />
+          </svg>
+        </button>
+
+        <div class="module-panel" [id]="'module-' + module.id">
+          <div class="module-panel-inner">
+            <div class="module-items">
+              @for (item of module.items; track item.id) {
+                @if (item.route; as route) {
+                  <a
+                    class="module-item"
+                    [routerLink]="route"
+                    routerLinkActive="active"
+                    (click)="navigate.emit()"
+                  >
+                    <span class="item-marker" aria-hidden="true"></span>
+                    <span>{{ item.label }}</span>
+                  </a>
+                } @else {
+                  <span
+                    class="module-item disabled"
+                    aria-disabled="true"
+                    title="Módulo en desarrollo"
+                  >
+                    <span class="item-marker" aria-hidden="true"></span>
+                    <span>{{ item.label }}</span>
+                    <small>Próximamente</small>
+                  </span>
+                }
+              }
+            </div>
+          </div>
+        </div>
+      </section>
+    }
+  </nav>
+
+  <div class="sidebar-footer">
+    <span class="environment-dot" aria-hidden="true"></span>
+    <span>
+      <strong>Lens Art</strong>
+      <small>Sistema conectado</small>
+    </span>
+  </div>
+</aside>

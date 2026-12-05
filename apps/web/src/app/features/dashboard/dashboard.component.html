@@ -1,0 +1,62 @@
+<section class="dashboard">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Centro de configuración</p>
+      <h1>
+        Hola@if (user(); as currentUser) {,
+          {{ currentUser.firstName }}
+        }
+      </h1>
+      <p>
+        Gestiona la estructura, el acceso y los parámetros base de LensFlow.
+      </p>
+    </div>
+
+    <div class="status-card">
+      <span class="status-icon" aria-hidden="true">✓</span>
+      <span>
+        <strong>Base del sistema lista</strong>
+        <small>Autenticación y navegación activas</small>
+      </span>
+    </div>
+  </header>
+
+  <div class="summary-grid" aria-label="Resumen del módulo">
+    <article>
+      <span>Áreas disponibles</span>
+      <strong>6</strong>
+      <small>Configuración inicial</small>
+    </article>
+    <article>
+      <span>Sesión</span>
+      <strong class="text-value">Protegida</strong>
+      <small>Cookie HttpOnly</small>
+    </article>
+    <article>
+      <span>Acceso</span>
+      <strong class="text-value">RBAC</strong>
+      <small>Permisos en backend</small>
+    </article>
+  </div>
+
+  <div class="section-heading">
+    <div>
+      <h2>Áreas de configuración</h2>
+      <p>Selecciona una sección para continuar.</p>
+    </div>
+    <span>LF-FE-001 · 002 · 003</span>
+  </div>
+
+  <div class="section-grid">
+    @for (section of sections(); track section.path) {
+      <a [routerLink]="section.path" class="section-card">
+        <span class="section-badge">{{ section.badge }}</span>
+        <span class="section-copy">
+          <strong>{{ section.title }}</strong>
+          <small>{{ section.description }}</small>
+        </span>
+        <span class="section-action">Abrir</span>
+      </a>
+    }
+  </div>
+</section>

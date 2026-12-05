@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using LensFlow.Api.Contracts.Auth;
+using LensFlow.Application.Common.Authorization;
 using LensFlow.IntegrationTests.Infrastructure;
 
 namespace LensFlow.IntegrationTests;
@@ -41,6 +42,7 @@ public sealed class AuthTests
             LensFlowWebApplicationFactory.AdministratorEmail,
             user.Email);
         Assert.Contains("Administrator", user.Roles);
+        Assert.Contains(Permissions.Users.View, user.Permissions);
     }
 
     [Fact]
@@ -75,6 +77,7 @@ public sealed class AuthTests
         Assert.Equal(
             LensFlowWebApplicationFactory.AdministratorEmail,
             user.Email);
+        Assert.Contains(Permissions.Audit.View, user.Permissions);
     }
 
     [Fact]

@@ -1,0 +1,25 @@
+<div class="app-shell" [class.sidebar-open]="sidebarOpen()">
+  <lf-sidebar
+    [class.open]="sidebarOpen()"
+    (navigate)="closeSidebar()"
+  />
+
+  @if (sidebarOpen()) {
+    <button
+      class="sidebar-backdrop"
+      type="button"
+      aria-label="Cerrar navegación"
+      (click)="closeSidebar()"
+    ></button>
+  }
+
+  <div class="app-workspace">
+    <lf-topbar (menuToggle)="toggleSidebar()" />
+
+    <main class="page-content" id="main-content">
+      <router-outlet />
+    </main>
+  </div>
+
+  <lf-notification />
+</div>

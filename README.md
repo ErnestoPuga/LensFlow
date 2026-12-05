@@ -34,6 +34,30 @@ Projects:
 - LensFlow.Domain
 - LensFlow.Infrastructure
 
+## Frontend
+
+Application:
+
+`apps/web`
+
+```powershell
+cd apps/web
+npm install
+npm start
+```
+
+The development frontend runs at `https://localhost:4200` and calls the API at
+`https://localhost:7178/api/v1` using the Identity authentication cookie.
+
+Both origins use HTTPS so the development flow remains compatible with the
+secure, `SameSite=Strict` Identity cookie. The browser may require trusting the
+local development certificates the first time.
+
+The responses from `POST /api/v1/auth/login` and `GET /api/v1/auth/me`
+include the authenticated user's roles and effective `permissions`. The
+frontend uses those permissions to tailor navigation; authorization remains
+enforced by the API.
+
 ## Tests
 
 - LensFlow.UnitTests
@@ -42,6 +66,11 @@ Projects:
 ## Build
 
 dotnet build apps/api/LensFlow.slnx
+
+```powershell
+cd apps/web
+npm run build
+```
 
 ## Test
 

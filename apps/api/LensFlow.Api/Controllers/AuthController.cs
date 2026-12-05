@@ -1,3 +1,4 @@
+using LensFlow.Application.Common.Authorization;
 using LensFlow.Api.Contracts.Auth;
 using LensFlow.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authorization;
@@ -12,13 +13,17 @@ public sealed class AuthController : ControllerBase
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
+    private readonly IUserClaimsPrincipalFactory<ApplicationUser>
+        _claimsPrincipalFactory;
 
     public AuthController(
         UserManager<ApplicationUser> userManager,
-        SignInManager<ApplicationUser> signInManager)
+        SignInManager<ApplicationUser> signInManager,
+        IUserClaimsPrincipalFactory<ApplicationUser> claimsPrincipalFactory)
     {
         _userManager = userManager;
         _signInManager = signInManager;
+        _claimsPrincipalFactory = claimsPrincipalFactory;
     }
 
     [AllowAnonymous]
@@ -63,14 +68,7 @@ public sealed class AuthController : ControllerBase
             });
         }
 
-        var roles = await _userManager.GetRolesAsync(user);
-
-        return Ok(new AuthUserResponse(
-            user.Id,
-            user.Email!,
-            user.FirstName,
-            user.LastName,
-            roles.ToArray()));
+        return Ok(await CreateResponseAsync(user));
     }
 
     [Authorize]
@@ -84,14 +82,7 @@ public sealed class AuthController : ControllerBase
             return Unauthorized();
         }
 
-        var roles = await _userManager.GetRolesAsync(user);
-
-        return Ok(new AuthUserResponse(
-            user.Id,
-            user.Email!,
-            user.FirstName,
-            user.LastName,
-            roles.ToArray()));
+        return Ok(await CreateResponseAsync(user));
     }
 
     [Authorize]
@@ -101,5 +92,26 @@ public sealed class AuthController : ControllerBase
         await _signInManager.SignOutAsync();
 
         return NoContent();
+    }
+
+    private async Task<AuthUserResponse> CreateResponseAsync(
+        ApplicationUser user)
+    {
+        var roles = await _userManager.GetRolesAsync(user);
+        var principal = await _claimsPrincipalFactory.CreateAsync(user);
+        var permissions = principal
+            .FindAll(CustomClaimTypes.Permission)
+            .Select(claim => claim.Value)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(permission => permission, StringComparer.Ordinal)
+            .ToArray();
+
+        return new AuthUserResponse(
+            user.Id,
+            user.Email!,
+            user.FirstName,
+            user.LastName,
+            roles.ToArray(),
+            permissions);
     }
 }

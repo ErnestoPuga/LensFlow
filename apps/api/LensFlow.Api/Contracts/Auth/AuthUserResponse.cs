@@ -5,4 +5,5 @@ public sealed record AuthUserResponse(
     string Email,
     string FirstName,
     string LastName,
-    IReadOnlyCollection<string> Roles);
+    IReadOnlyCollection<string> Roles,
+    IReadOnlyCollection<string> Permissions);

@@ -1,0 +1,140 @@
+<section class="users-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Seguridad y acceso</span>
+
+      <h2>Usuarios</h2>
+
+      <p>
+        Administra las cuentas que pueden acceder y operar
+        dentro de LensFlow.
+      </p>
+    </div>
+
+    @if (canManage()) {
+      <button
+        type="button"
+        class="primary-button"
+      >
+        <span>+</span>
+        Nuevo usuario
+      </button>
+    }
+  </header>
+
+  <section class="users-card">
+    <div class="card-header">
+      <div>
+        <h3>Usuarios registrados</h3>
+
+        @if (!loading() && !error()) {
+          <span>
+            {{ users().length }}
+            {{ users().length === 1 ? 'usuario' : 'usuarios' }}
+          </span>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="refresh-button"
+        (click)="loadUsers()"
+        [disabled]="loading()"
+      >
+        Actualizar
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="state">
+        <div class="spinner"></div>
+        <p>Cargando usuarios...</p>
+      </div>
+    } @else if (error()) {
+      <div class="state error-state">
+        <strong>No pudimos cargar los usuarios</strong>
+        <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="loadUsers()"
+        >
+          Intentar nuevamente
+        </button>
+      </div>
+    } @else if (users().length === 0) {
+      <div class="state">
+        <strong>No hay usuarios registrados</strong>
+        <p>
+          Los usuarios creados en LensFlow aparecerán aquí.
+        </p>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Correo electrónico</th>
+              <th>Estado</th>
+              <th class="actions-column">Acciones</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (user of users(); track user.id) {
+              <tr>
+                <td>
+                  <div class="user-cell">
+                    <div class="avatar">
+                      {{ user.firstName.charAt(0) }}
+                      {{ user.lastName.charAt(0) }}
+                    </div>
+
+                    <div>
+                      <strong>{{ fullName(user) }}</strong>
+                      <small>ID {{ user.id.slice(0, 8) }}</small>
+                    </div>
+                  </div>
+                </td>
+
+                <td>
+                  {{ user.email }}
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="user.isActive"
+                    [class.inactive]="!user.isActive"
+                  >
+                    {{ user.isActive ? 'Activo' : 'Inactivo' }}
+                  </span>
+                </td>
+
+                <td class="actions-column">
+                  <button
+                    type="button"
+                    class="action-button"
+                  >
+                    Ver
+                  </button>
+
+                  @if (canManage()) {
+                    <button
+                      type="button"
+                      class="action-button"
+                    >
+                      Editar
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
