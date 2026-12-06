@@ -1,0 +1,646 @@
+<section class="warehouses-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">
+        Estructura operativa
+      </span>
+
+      <h2>Almacenes</h2>
+
+      <p>
+        Administra los almacenes asociados a cada
+        sucursal de LensFlow.
+      </p>
+    </div>
+
+    @if (canManage()) {
+      <button
+        type="button"
+        class="primary-button"
+        [disabled]="
+          branchesLoading() ||
+          activeBranches().length === 0
+        "
+        [title]="
+          activeBranches().length === 0
+            ? 'Necesitas al menos una sucursal activa'
+            : ''
+        "
+        (click)="openCreateModal()"
+      >
+        <span>+</span>
+        Nuevo almacén
+      </button>
+    }
+  </header>
+
+  @if (successMessage()) {
+    <div class="success-message">
+      <strong>Operación completada</strong>
+      <span>{{ successMessage() }}</span>
+    </div>
+  }
+
+  @if (
+    !branchesLoading() &&
+    activeBranches().length === 0
+  ) {
+    <div class="warning-message">
+      <strong>
+        No hay sucursales activas
+      </strong>
+
+      <span>
+        Debes activar o crear una sucursal antes
+        de registrar almacenes.
+      </span>
+    </div>
+  }
+
+  <section class="warehouses-card">
+    <div class="card-header">
+      <div>
+        <h3>Almacenes registrados</h3>
+
+        @if (!loading() && !error()) {
+          <span>
+            {{ warehouses().length }}
+            {{
+              warehouses().length === 1
+                ? 'almacén'
+                : 'almacenes'
+            }}
+          </span>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="refresh-button"
+        [disabled]="loading()"
+        (click)="loadWarehouses()"
+      >
+        Actualizar
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="state">
+        <div class="spinner"></div>
+        <p>Cargando almacenes...</p>
+      </div>
+    } @else if (error()) {
+      <div class="state error-state">
+        <strong>
+          No pudimos cargar los almacenes
+        </strong>
+
+        <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="loadWarehouses()"
+        >
+          Intentar nuevamente
+        </button>
+      </div>
+    } @else if (warehouses().length === 0) {
+      <div class="state">
+        <strong>
+          No hay almacenes registrados
+        </strong>
+
+        <p>
+          Los almacenes creados en LensFlow
+          aparecerán aquí.
+        </p>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Almacén</th>
+              <th>Sucursal</th>
+              <th>Descripción</th>
+              <th>Estado</th>
+              <th class="actions-column">
+                Acciones
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (
+              warehouse of warehouses();
+              track warehouse.id
+            ) {
+              <tr>
+                <td>
+                  <span class="code-badge">
+                    {{ warehouse.code }}
+                  </span>
+                </td>
+
+                <td>
+                  <strong class="warehouse-name">
+                    {{ warehouse.name }}
+                  </strong>
+                </td>
+
+                <td>
+                  <div class="branch-cell">
+                    <span class="branch-dot"></span>
+
+                    {{
+                      branchName(
+                        warehouse.branchId
+                      )
+                    }}
+                  </div>
+                </td>
+
+                <td>
+                  @if (warehouse.description) {
+                    {{ warehouse.description }}
+                  } @else {
+                    <span class="muted">
+                      Sin descripción
+                    </span>
+                  }
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="
+                      warehouse.isActive
+                    "
+                    [class.inactive]="
+                      !warehouse.isActive
+                    "
+                  >
+                    {{
+                      warehouse.isActive
+                        ? 'Activo'
+                        : 'Inactivo'
+                    }}
+                  </span>
+                </td>
+
+                <td class="actions-column">
+                  @if (canManage()) {
+                    <button
+                      type="button"
+                      class="action-button"
+                      (click)="openEditModal(warehouse)"
+                    >
+                      Editar
+                    </button>
+
+                    <button
+                      type="button"
+                      class="action-button"
+                      [class.danger-action]="warehouse.isActive"
+                      [class.success-action]="!warehouse.isActive"
+                      (click)="openStatusModal(warehouse)"
+                    >
+                      {{
+                        warehouse.isActive
+                          ? 'Desactivar'
+                          : 'Activar'
+                      }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if (createModalOpen()) {
+  <div
+    class="modal-backdrop"
+    (click)="closeCreateModal()"
+  >
+    <section
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-warehouse-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">
+            Estructura operativa
+          </span>
+
+          <h2 id="create-warehouse-title">
+            Nuevo almacén
+          </h2>
+
+          <p>
+            Registra un almacén dentro de una
+            sucursal activa.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          aria-label="Cerrar"
+          [disabled]="creating()"
+          (click)="closeCreateModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <form
+        class="warehouse-form"
+        [formGroup]="createForm"
+        (ngSubmit)="createWarehouse()"
+      >
+        @if (createError()) {
+          <div class="form-error">
+            {{ createError() }}
+          </div>
+        }
+
+        <label class="form-field">
+          <span>Sucursal</span>
+
+          <select formControlName="branchId">
+            <option value="">
+              Selecciona una sucursal
+            </option>
+
+            @for (
+              branch of activeBranches();
+              track branch.id
+            ) {
+              <option [value]="branch.id">
+                {{ branch.code }} —
+                {{ branch.name }}
+              </option>
+            }
+          </select>
+
+          @if (
+            createForm.controls.branchId.touched &&
+            createForm.controls.branchId.invalid
+          ) {
+            <small class="field-error">
+              Selecciona una sucursal.
+            </small>
+          }
+        </label>
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Código</span>
+
+            <input
+              type="text"
+              formControlName="code"
+              placeholder="Ej. ALM-01"
+            />
+
+            @if (
+              createForm.controls.code.touched &&
+              createForm.controls.code.invalid
+            ) {
+              <small class="field-error">
+                El código es obligatorio.
+              </small>
+            }
+          </label>
+
+          <label class="form-field">
+            <span>Nombre</span>
+
+            <input
+              type="text"
+              formControlName="name"
+              placeholder="Ej. Almacén principal"
+            />
+
+            @if (
+              createForm.controls.name.touched &&
+              createForm.controls.name.invalid
+            ) {
+              <small class="field-error">
+                El nombre es obligatorio.
+              </small>
+            }
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Descripción</span>
+
+          <textarea
+            formControlName="description"
+            rows="4"
+            placeholder="Descripción opcional del almacén"
+          ></textarea>
+        </label>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            [disabled]="creating()"
+            (click)="closeCreateModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="creating()"
+          >
+            @if (creating()) {
+              Creando...
+            } @else {
+              Crear almacén
+            }
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (editModalOpen()) {
+  <div
+    class="modal-backdrop"
+    (click)="closeEditModal()"
+  >
+    <section
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="edit-warehouse-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">
+            Estructura operativa
+          </span>
+
+          <h2 id="edit-warehouse-title">
+            Editar almacén
+          </h2>
+
+          <p>
+            Actualiza la información del almacén.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          aria-label="Cerrar"
+          [disabled]="editing()"
+          (click)="closeEditModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <form
+        class="warehouse-form"
+        [formGroup]="editForm"
+        (ngSubmit)="updateWarehouse()"
+      >
+        @if (editError()) {
+          <div class="form-error">
+            {{ editError() }}
+          </div>
+        }
+
+        @if (selectedWarehouse(); as warehouse) {
+          <div class="branch-reference">
+            <span>Sucursal asignada</span>
+
+            <strong>
+              {{
+                branchName(
+                  warehouse.branchId
+                )
+              }}
+            </strong>
+
+            <small>
+              La sucursal de un almacén no puede
+              modificarse después de su creación.
+            </small>
+          </div>
+        }
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Código</span>
+
+            <input
+              type="text"
+              formControlName="code"
+            />
+
+            @if (
+              editForm.controls.code.touched &&
+              editForm.controls.code.invalid
+            ) {
+              <small class="field-error">
+                El código es obligatorio.
+              </small>
+            }
+          </label>
+
+          <label class="form-field">
+            <span>Nombre</span>
+
+            <input
+              type="text"
+              formControlName="name"
+            />
+
+            @if (
+              editForm.controls.name.touched &&
+              editForm.controls.name.invalid
+            ) {
+              <small class="field-error">
+                El nombre es obligatorio.
+              </small>
+            }
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Descripción</span>
+
+          <textarea
+            formControlName="description"
+            rows="4"
+          ></textarea>
+        </label>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            [disabled]="editing()"
+            (click)="closeEditModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="editing()"
+          >
+            @if (editing()) {
+              Guardando...
+            } @else {
+              Guardar cambios
+            }
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (statusModalOpen()) {
+  @if (
+    statusWarehouse();
+    as warehouse
+  ) {
+    <div
+      class="modal-backdrop"
+      (click)="closeStatusModal()"
+    >
+      <section
+        class="modal-card confirm-modal"
+        role="dialog"
+        aria-modal="true"
+        (click)="$event.stopPropagation()"
+      >
+        <header class="modal-header">
+          <div>
+            <span class="eyebrow">
+              Estructura operativa
+            </span>
+
+            <h2>
+              {{
+                warehouse.isActive
+                  ? 'Desactivar almacén'
+                  : 'Activar almacén'
+              }}
+            </h2>
+
+            <p>
+              Confirma el cambio de estado.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="close-button"
+            aria-label="Cerrar"
+            [disabled]="statusUpdating()"
+            (click)="closeStatusModal()"
+          >
+            ×
+          </button>
+        </header>
+
+        <div class="confirm-content">
+          @if (statusError()) {
+            <div class="form-error">
+              {{ statusError() }}
+            </div>
+          }
+
+          <div class="warehouse-summary">
+            <div class="warehouse-summary-icon">
+              {{ warehouse.code.charAt(0) }}
+            </div>
+
+            <div>
+              <strong>
+                {{ warehouse.name }}
+              </strong>
+
+              <span>
+                {{ warehouse.code }}
+                ·
+                {{
+                  branchName(
+                    warehouse.branchId
+                  )
+                }}
+              </span>
+            </div>
+          </div>
+
+          @if (warehouse.isActive) {
+            <p class="confirm-text">
+              Al desactivar este almacén dejará de
+              estar disponible para operaciones que
+              requieran un almacén activo.
+            </p>
+          } @else {
+            <p class="confirm-text">
+              Al activar este almacén volverá a estar
+              disponible para las operaciones de
+              LensFlow.
+            </p>
+          }
+
+          <footer class="modal-actions">
+            <button
+              type="button"
+              class="cancel-button"
+              [disabled]="statusUpdating()"
+              (click)="closeStatusModal()"
+            >
+              Cancelar
+            </button>
+
+            <button
+              type="button"
+              class="status-confirm-button"
+              [class.danger]="warehouse.isActive"
+              [class.success]="!warehouse.isActive"
+              [disabled]="statusUpdating()"
+              (click)="updateWarehouseStatus()"
+            >
+              @if (statusUpdating()) {
+                Guardando...
+              } @else {
+                {{
+                  warehouse.isActive
+                    ? 'Sí, desactivar'
+                    : 'Sí, activar'
+                }}
+              }
+            </button>
+          </footer>
+        </div>
+      </section>
+    </div>
+  }
+}

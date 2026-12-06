@@ -1,7 +1,9 @@
 <section class="users-page">
   <header class="page-header">
     <div>
-      <span class="eyebrow">Seguridad y acceso</span>
+      <span class="eyebrow">
+        Seguridad y acceso
+      </span>
 
       <h2>Usuarios</h2>
 
@@ -15,12 +17,20 @@
       <button
         type="button"
         class="primary-button"
+        (click)="openCreateModal()"
       >
         <span>+</span>
         Nuevo usuario
       </button>
     }
   </header>
+
+  @if (createSuccess()) {
+    <div class="success-message">
+      <strong>Operación completada</strong>
+      <span>{{ createSuccess() }}</span>
+    </div>
+  }
 
   <section class="users-card">
     <div class="card-header">
@@ -53,6 +63,7 @@
     } @else if (error()) {
       <div class="state error-state">
         <strong>No pudimos cargar los usuarios</strong>
+
         <p>{{ error() }}</p>
 
         <button
@@ -66,6 +77,7 @@
     } @else if (users().length === 0) {
       <div class="state">
         <strong>No hay usuarios registrados</strong>
+
         <p>
           Los usuarios creados en LensFlow aparecerán aquí.
         </p>
@@ -78,7 +90,9 @@
               <th>Usuario</th>
               <th>Correo electrónico</th>
               <th>Estado</th>
-              <th class="actions-column">Acciones</th>
+              <th class="actions-column">
+                Acciones
+              </th>
             </tr>
           </thead>
 
@@ -93,8 +107,13 @@
                     </div>
 
                     <div>
-                      <strong>{{ fullName(user) }}</strong>
-                      <small>ID {{ user.id.slice(0, 8) }}</small>
+                      <strong>
+                        {{ fullName(user) }}
+                      </strong>
+
+                      <small>
+                        ID {{ user.id.slice(0, 8) }}
+                      </small>
                     </div>
                   </div>
                 </td>
@@ -109,7 +128,11 @@
                     [class.active]="user.isActive"
                     [class.inactive]="!user.isActive"
                   >
-                    {{ user.isActive ? 'Activo' : 'Inactivo' }}
+                    {{
+                      user.isActive
+                        ? 'Activo'
+                        : 'Inactivo'
+                    }}
                   </span>
                 </td>
 
@@ -117,6 +140,7 @@
                   <button
                     type="button"
                     class="action-button"
+                    (click)="openDetailModal(user)"
                   >
                     Ver
                   </button>
@@ -125,8 +149,29 @@
                     <button
                       type="button"
                       class="action-button"
+                      (click)="openEditModal(user)"
                     >
                       Editar
+                    </button>
+
+                    <button
+                      type="button"
+                      class="action-button"
+                      [class.danger-action]="user.isActive"
+                      [class.success-action]="!user.isActive"
+                      [disabled]="user.id === currentUserId()"
+                      [title]="
+                        user.id === currentUserId()
+                          ? 'No puedes cambiar el estado de tu propia sesión'
+                          : ''
+                      "
+                      (click)="openStatusModal(user)"
+                    >
+                      {{
+                        user.isActive
+                          ? 'Desactivar'
+                          : 'Activar'
+                      }}
                     </button>
                   }
                 </td>
@@ -138,3 +183,646 @@
     }
   </section>
 </section>
+
+@if (createModalOpen()) {
+  <div
+    class="modal-backdrop"
+    (click)="closeCreateModal()"
+  >
+    <section
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-user-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">
+            Seguridad y acceso
+          </span>
+
+          <h2 id="create-user-title">
+            Nuevo usuario
+          </h2>
+
+          <p>
+            Crea una cuenta para acceder a LensFlow.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          aria-label="Cerrar"
+          [disabled]="creating()"
+          (click)="closeCreateModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <form
+        class="user-form"
+        [formGroup]="createForm"
+        (ngSubmit)="createUser()"
+      >
+        @if (createError()) {
+          <div class="form-error">
+            {{ createError() }}
+          </div>
+        }
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Nombre</span>
+
+            <input
+              type="text"
+              formControlName="firstName"
+              autocomplete="given-name"
+              placeholder="Ej. Diana"
+            />
+
+            @if (
+              createForm.controls.firstName.touched &&
+              createForm.controls.firstName.invalid
+            ) {
+              <small class="field-error">
+                El nombre es obligatorio.
+              </small>
+            }
+          </label>
+
+          <label class="form-field">
+            <span>Apellido</span>
+
+            <input
+              type="text"
+              formControlName="lastName"
+              autocomplete="family-name"
+              placeholder="Ej. Hernández"
+            />
+
+            @if (
+              createForm.controls.lastName.touched &&
+              createForm.controls.lastName.invalid
+            ) {
+              <small class="field-error">
+                El apellido es obligatorio.
+              </small>
+            }
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Correo electrónico</span>
+
+          <input
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="usuario@lensflow.local"
+          />
+
+          @if (
+            createForm.controls.email.touched &&
+            createForm.controls.email.invalid
+          ) {
+            <small class="field-error">
+              Ingresa un correo electrónico válido.
+            </small>
+          }
+        </label>
+
+        <label class="form-field">
+          <span>Contraseña temporal</span>
+
+          <div class="password-field">
+            <input
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="new-password"
+              placeholder="Contraseña segura"
+            />
+
+            <button
+              type="button"
+              class="password-toggle"
+              (click)="togglePassword()"
+            >
+              {{
+                showPassword()
+                  ? 'Ocultar'
+                  : 'Mostrar'
+              }}
+            </button>
+          </div>
+
+          <div class="password-requirements">
+            <span>Mínimo 10 caracteres</span>
+            <span>Una mayúscula</span>
+            <span>Una minúscula</span>
+            <span>Un número</span>
+            <span>Un carácter especial</span>
+          </div>
+
+          @if (
+            createForm.controls.password.touched &&
+            createForm.controls.password.invalid
+          ) {
+            <small class="field-error">
+              La contraseña no cumple con todos los requisitos.
+            </small>
+          }
+        </label>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            [disabled]="creating()"
+            (click)="closeCreateModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="creating()"
+          >
+            @if (creating()) {
+              Creando...
+            } @else {
+              Crear usuario
+            }
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (editModalOpen()) {
+  <div
+    class="modal-backdrop"
+    (click)="closeEditModal()"
+  >
+    <section
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="edit-user-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">
+            Seguridad y acceso
+          </span>
+
+          <h2 id="edit-user-title">
+            Editar usuario
+          </h2>
+
+          <p>
+            Actualiza la información de la cuenta.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          aria-label="Cerrar"
+          [disabled]="editing()"
+          (click)="closeEditModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <form
+        class="user-form"
+        [formGroup]="editForm"
+        (ngSubmit)="updateUser()"
+      >
+        @if (editError()) {
+          <div class="form-error">
+            {{ editError() }}
+          </div>
+        }
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Nombre</span>
+
+            <input
+              type="text"
+              formControlName="firstName"
+              autocomplete="given-name"
+            />
+
+            @if (
+              editForm.controls.firstName.touched &&
+              editForm.controls.firstName.invalid
+            ) {
+              <small class="field-error">
+                El nombre es obligatorio.
+              </small>
+            }
+          </label>
+
+          <label class="form-field">
+            <span>Apellido</span>
+
+            <input
+              type="text"
+              formControlName="lastName"
+              autocomplete="family-name"
+            />
+
+            @if (
+              editForm.controls.lastName.touched &&
+              editForm.controls.lastName.invalid
+            ) {
+              <small class="field-error">
+                El apellido es obligatorio.
+              </small>
+            }
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Correo electrónico</span>
+
+          <input
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+          />
+
+          @if (
+            editForm.controls.email.touched &&
+            editForm.controls.email.invalid
+          ) {
+            <small class="field-error">
+              Ingresa un correo electrónico válido.
+            </small>
+          }
+        </label>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            [disabled]="editing()"
+            (click)="closeEditModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="editing()"
+          >
+            @if (editing()) {
+              Guardando...
+            } @else {
+              Guardar cambios
+            }
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (statusModalOpen() && statusUser(); as user) {
+  <div
+    class="modal-backdrop"
+    (click)="closeStatusModal()"
+  >
+    <section
+      class="modal-card confirm-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="status-user-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">
+            Seguridad y acceso
+          </span>
+
+          <h2 id="status-user-title">
+            {{
+              user.isActive
+                ? 'Desactivar usuario'
+                : 'Activar usuario'
+            }}
+          </h2>
+
+          <p>
+            Confirma el cambio de estado de la cuenta.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          [disabled]="statusUpdating()"
+          (click)="closeStatusModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <div class="confirm-content">
+        @if (statusError()) {
+          <div class="form-error">
+            {{ statusError() }}
+          </div>
+        }
+
+        <div class="confirm-user">
+          <div class="avatar">
+            {{ user.firstName.charAt(0) }}
+            {{ user.lastName.charAt(0) }}
+          </div>
+
+          <div>
+            <strong>
+              {{ fullName(user) }}
+            </strong>
+
+            <span>
+              {{ user.email }}
+            </span>
+          </div>
+        </div>
+
+        @if (user.isActive) {
+          <p class="confirm-text">
+            Al desactivar esta cuenta, el usuario ya no
+            podrá iniciar sesión en LensFlow.
+          </p>
+        } @else {
+          <p class="confirm-text">
+            Al activar esta cuenta, el usuario podrá
+            iniciar sesión nuevamente.
+          </p>
+        }
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            [disabled]="statusUpdating()"
+            (click)="closeStatusModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="button"
+            class="status-confirm-button"
+            [class.danger]="user.isActive"
+            [class.success]="!user.isActive"
+            [disabled]="statusUpdating()"
+            (click)="updateUserStatus()"
+          >
+            @if (statusUpdating()) {
+              Guardando...
+            } @else {
+              {{
+                user.isActive
+                  ? 'Sí, desactivar'
+                  : 'Sí, activar'
+              }}
+            }
+          </button>
+        </footer>
+      </div>
+    </section>
+  </div>
+}
+
+@if (detailModalOpen()) {
+  <div
+    class="modal-backdrop"
+    (click)="closeDetailModal()"
+  >
+    <section
+      class="modal-card detail-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="user-detail-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">
+            Seguridad y acceso
+          </span>
+
+          <h2 id="user-detail-title">
+            Detalle de usuario
+          </h2>
+
+          <p>
+            Información de cuenta y acceso a LensFlow.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          aria-label="Cerrar"
+          [disabled]="savingRoles()"
+          (click)="closeDetailModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <div class="detail-content">
+        @if (detailLoading()) {
+          <div class="state detail-loading">
+            <div class="spinner"></div>
+            <p>
+              Cargando información...
+            </p>
+          </div>
+        } @else if (detailError()) {
+          <div class="form-error">
+            {{ detailError() }}
+          </div>
+        } @else if (
+          selectedUserDetails();
+          as user
+        ) {
+          <section class="user-summary">
+            <div class="detail-avatar">
+              {{ user.firstName.charAt(0) }}
+              {{ user.lastName.charAt(0) }}
+            </div>
+
+            <div>
+              <h3>
+                {{ user.firstName }}
+                {{ user.lastName }}
+              </h3>
+
+              <p>
+                {{ user.email }}
+              </p>
+
+              <span
+                class="status-badge"
+                [class.active]="user.isActive"
+                [class.inactive]="!user.isActive"
+              >
+                {{
+                  user.isActive
+                    ? 'Activo'
+                    : 'Inactivo'
+                }}
+              </span>
+            </div>
+          </section>
+
+          <section class="detail-grid">
+            <div class="detail-field">
+              <span>Correo confirmado</span>
+
+              <strong>
+                {{
+                  user.emailConfirmed
+                    ? 'Sí'
+                    : 'No'
+                }}
+              </strong>
+            </div>
+
+            <div class="detail-field">
+              <span>Fecha de creación</span>
+
+              <strong>
+                {{
+                  formatDate(
+                    user.createdAtUtc
+                  )
+                }}
+              </strong>
+            </div>
+
+            <div class="detail-field full-width">
+              <span>ID de usuario</span>
+
+              <strong class="technical-value">
+                {{ user.id }}
+              </strong>
+            </div>
+          </section>
+
+          @if (canViewRoles()) {
+            <section class="roles-section">
+              <div class="roles-header">
+                <div>
+                  <h3>
+                    Roles asignados
+                  </h3>
+
+                  <p>
+                    Determinan los permisos efectivos del usuario.
+                  </p>
+                </div>
+              </div>
+
+              @if (canManageRoles()) {
+                @if (rolesError()) {
+                  <div class="form-error">
+                    {{ rolesError() }}
+                  </div>
+                }
+
+                @if (availableRoles().length === 0) {
+                  <div class="empty-roles">
+                    No hay roles disponibles.
+                  </div>
+                } @else {
+                  <div class="role-list">
+                    @for (
+                      role of availableRoles();
+                      track role.id
+                    ) {
+                      <label class="role-option">
+                        <input
+                          type="checkbox"
+                          [checked]="
+                            isRoleSelected(
+                              role.id
+                            )
+                          "
+                          [disabled]="savingRoles()"
+                          (change)="
+                            toggleRole(
+                              role.id
+                            )
+                          "
+                        />
+
+                        <span class="role-checkbox">
+                        </span>
+
+                        <span>
+                          {{ role.name }}
+                        </span>
+                      </label>
+                    }
+                  </div>
+                }
+
+                <div class="roles-actions">
+                  <button
+                    type="button"
+                    class="primary-button"
+                    [disabled]="
+                      savingRoles() ||
+                      availableRoles().length === 0
+                    "
+                    (click)="saveRoles()"
+                  >
+                    @if (savingRoles()) {
+                      Guardando roles...
+                    } @else {
+                      Guardar roles
+                    }
+                  </button>
+                </div>
+              } @else {
+                <div class="role-badges">
+                  @for (
+                    role of user.roles;
+                    track role
+                  ) {
+                    <span class="role-badge">
+                      {{ role }}
+                    </span>
+                  } @empty {
+                    <span class="no-role">
+                      Sin roles asignados
+                    </span>
+                  }
+                </div>
+              }
+            </section>
+          }
+        }
+      </div>
+    </section>
+  </div>
+}

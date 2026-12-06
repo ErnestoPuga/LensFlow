@@ -60,8 +60,10 @@ export const routes: Routes = [
           badge: 'RP',
         },
         loadComponent: () =>
-          import('./features/configuration/placeholder/placeholder.component').then(
-            (module) => module.PlaceholderComponent,
+          import(
+            './features/configuration/roles/pages/roles-page/roles-page.component'
+          ).then(
+            (module) => module.RolesPageComponent,
           ),
       },
       {
@@ -75,8 +77,10 @@ export const routes: Routes = [
           badge: 'SU',
         },
         loadComponent: () =>
-          import('./features/configuration/placeholder/placeholder.component').then(
-            (module) => module.PlaceholderComponent,
+          import(
+    './features/configuration/branches/pages/branches-page/branches-page.component'
+  ).then(
+            (module) => module.BranchesPageComponent,
           ),
       },
       {
@@ -90,8 +94,8 @@ export const routes: Routes = [
           badge: 'AL',
         },
         loadComponent: () =>
-          import('./features/configuration/placeholder/placeholder.component').then(
-            (module) => module.PlaceholderComponent,
+          import('./features/configuration/warehouses/pages/warehouses-page/warehouses-page.component').then(
+            (module) => module.WarehousesPageComponent,
           ),
       },
       {
@@ -105,8 +109,8 @@ export const routes: Routes = [
           badge: 'CG',
         },
         loadComponent: () =>
-          import('./features/configuration/placeholder/placeholder.component').then(
-            (module) => module.PlaceholderComponent,
+          import('./features/configuration/settings/pages/settings-page/settings-page.component').then(
+            (module) => module.SettingsPageComponent,
           ),
       },
       {
@@ -120,8 +124,8 @@ export const routes: Routes = [
           badge: 'AU',
         },
         loadComponent: () =>
-          import('./features/configuration/placeholder/placeholder.component').then(
-            (module) => module.PlaceholderComponent,
+          import('./features/configuration/audit/pages/audit-page/audit-page.component').then(
+            (module) => module.AuditPageComponent,
           ),
       },
     ],

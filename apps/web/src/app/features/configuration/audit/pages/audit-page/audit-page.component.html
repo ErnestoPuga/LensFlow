@@ -1,0 +1,407 @@
+<section class="audit-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">
+        Seguridad y trazabilidad
+      </span>
+
+      <h2>Auditoría</h2>
+
+      <p>
+        Consulta las operaciones registradas
+        automáticamente por LensFlow.
+      </p>
+    </div>
+  </header>
+
+  <section class="filters-card">
+    <form
+      class="filters-form"
+      [formGroup]="filterForm"
+      (ngSubmit)="loadAudit()"
+    >
+      <label class="filter-field">
+        <span>Entidad</span>
+
+        <input
+          type="text"
+          formControlName="entityName"
+          placeholder="Ej. Branch, Warehouse..."
+        />
+      </label>
+
+      <label class="filter-field">
+        <span>ID de usuario</span>
+
+        <input
+          type="text"
+          formControlName="userId"
+          placeholder="GUID del usuario"
+        />
+      </label>
+
+      <label class="filter-field small-field">
+        <span>Registros</span>
+
+        <select formControlName="take">
+          <option [value]="25">25</option>
+          <option [value]="50">50</option>
+          <option [value]="100">100</option>
+          <option [value]="200">200</option>
+        </select>
+      </label>
+
+      <div class="filter-actions">
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="clearFilters()"
+        >
+          Limpiar
+        </button>
+
+        <button
+          type="submit"
+          class="primary-button"
+          [disabled]="loading()"
+        >
+          Buscar
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="audit-card">
+    <div class="card-header">
+      <div>
+        <h3>Actividad registrada</h3>
+
+        @if (!loading() && !error()) {
+          <span>
+            {{ logs().length }}
+            {{
+              logs().length === 1
+                ? 'registro'
+                : 'registros'
+            }}
+          </span>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="refresh-button"
+        [disabled]="loading()"
+        (click)="loadAudit()"
+      >
+        Actualizar
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="state">
+        <div class="spinner"></div>
+
+        <p>
+          Cargando auditoría...
+        </p>
+      </div>
+    } @else if (error()) {
+      <div class="state error-state">
+        <strong>
+          No pudimos cargar la auditoría
+        </strong>
+
+        <p>
+          {{ error() }}
+        </p>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="loadAudit()"
+        >
+          Intentar nuevamente
+        </button>
+      </div>
+    } @else if (logs().length === 0) {
+      <div class="state">
+        <strong>
+          No hay registros
+        </strong>
+
+        <p>
+          No se encontraron eventos con los
+          filtros seleccionados.
+        </p>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Usuario</th>
+              <th>Acción</th>
+              <th>Entidad</th>
+              <th>Método</th>
+              <th>Ruta</th>
+              <th class="actions-column">
+                Detalle
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (
+              log of logs();
+              track log.id
+            ) {
+              <tr>
+                <td class="date-cell">
+                  {{
+                    formatDate(
+                      log.createdAtUtc
+                    )
+                  }}
+                </td>
+
+                <td>
+                  @if (log.userEmail) {
+                    <strong class="user-email">
+                      {{ log.userEmail }}
+                    </strong>
+
+                    @if (log.userId) {
+                      <small class="technical-id">
+                        {{ log.userId.slice(0, 8) }}
+                      </small>
+                    }
+                  } @else {
+                    <span class="muted">
+                      Sistema
+                    </span>
+                  }
+                </td>
+
+                <td>
+                  <span
+                    class="action-badge"
+                    [class]="
+                      'action-badge ' +
+                      actionClass(log.action)
+                    "
+                  >
+                    {{
+                      actionLabel(
+                        log.action
+                      )
+                    }}
+                  </span>
+                </td>
+
+                <td>
+                  <strong>
+                    {{ log.entityName }}
+                  </strong>
+
+                  @if (log.entityId) {
+                    <small class="technical-id">
+                      {{ log.entityId.slice(0, 12) }}
+                    </small>
+                  }
+                </td>
+
+                <td>
+                  @if (log.httpMethod) {
+                    <span class="method-badge">
+                      {{ log.httpMethod }}
+                    </span>
+                  } @else {
+                    <span class="muted">
+                      —
+                    </span>
+                  }
+                </td>
+
+                <td class="path-cell">
+                  {{
+                    log.requestPath || '—'
+                  }}
+                </td>
+
+                <td class="actions-column">
+                  <button
+                    type="button"
+                    class="action-button"
+                    (click)="openDetail(log)"
+                  >
+                    Ver
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if (detailModalOpen()) {
+  @if (selectedLog(); as log) {
+    <div
+      class="modal-backdrop"
+      (click)="closeDetail()"
+    >
+      <section
+        class="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="audit-detail-title"
+        (click)="$event.stopPropagation()"
+      >
+        <header class="modal-header">
+          <div>
+            <span class="eyebrow">
+              Registro de auditoría
+            </span>
+
+            <h2 id="audit-detail-title">
+              Detalle del evento
+            </h2>
+
+            <p>
+              {{
+                formatDate(
+                  log.createdAtUtc
+                )
+              }}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="close-button"
+            aria-label="Cerrar"
+            (click)="closeDetail()"
+          >
+            ×
+          </button>
+        </header>
+
+        <div class="detail-content">
+          <section class="detail-grid">
+            <div class="detail-field">
+              <span>Usuario</span>
+
+              <strong>
+                {{
+                  log.userEmail ||
+                  'Sistema'
+                }}
+              </strong>
+            </div>
+
+            <div class="detail-field">
+              <span>Acción</span>
+
+              <strong>
+                {{
+                  actionLabel(
+                    log.action
+                  )
+                }}
+              </strong>
+            </div>
+
+            <div class="detail-field">
+              <span>Entidad</span>
+
+              <strong>
+                {{ log.entityName }}
+              </strong>
+            </div>
+
+            <div class="detail-field">
+              <span>Método HTTP</span>
+
+              <strong>
+                {{
+                  log.httpMethod ||
+                  'No disponible'
+                }}
+              </strong>
+            </div>
+
+            <div class="detail-field full-width">
+              <span>ID entidad</span>
+
+              <strong class="technical-value">
+                {{
+                  log.entityId ||
+                  'No disponible'
+                }}
+              </strong>
+            </div>
+
+            <div class="detail-field full-width">
+              <span>Ruta</span>
+
+              <strong class="technical-value">
+                {{
+                  log.requestPath ||
+                  'No disponible'
+                }}
+              </strong>
+            </div>
+
+            <div class="detail-field">
+              <span>IP</span>
+
+              <strong>
+                {{
+                  log.ipAddress ||
+                  'No disponible'
+                }}
+              </strong>
+            </div>
+
+            <div class="detail-field">
+              <span>Correlation ID</span>
+
+              <strong class="technical-value">
+                {{
+                  log.correlationId ||
+                  'No disponible'
+                }}
+              </strong>
+            </div>
+          </section>
+
+          <section class="changes-section">
+            <div class="change-panel">
+              <header>
+                Valores anteriores
+              </header>
+
+              <pre>{{
+                formatJson(log.oldValues)
+              }}</pre>
+            </div>
+
+            <div class="change-panel">
+              <header>
+                Valores nuevos
+              </header>
+
+              <pre>{{
+                formatJson(log.newValues)
+              }}</pre>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+  }
+}

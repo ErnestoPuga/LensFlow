@@ -1,0 +1,398 @@
+<section class="roles-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">
+        Seguridad y acceso
+      </span>
+
+      <h2>Roles y permisos</h2>
+
+      <p>
+        Define perfiles de acceso y los permisos
+        disponibles dentro de LensFlow.
+      </p>
+    </div>
+
+    @if (canManage()) {
+      <button
+        type="button"
+        class="primary-button"
+        (click)="openCreateModal()"
+      >
+        <span>+</span>
+        Nuevo rol
+      </button>
+    }
+  </header>
+
+  @if (successMessage()) {
+    <div class="success-message">
+      <strong>Operación completada</strong>
+      <span>{{ successMessage() }}</span>
+    </div>
+  }
+
+  <section class="roles-card">
+    <div class="card-header">
+      <div>
+        <h3>Roles registrados</h3>
+
+        @if (!loading() && !error()) {
+          <span>
+            {{ roles().length }}
+            {{ roles().length === 1 ? 'rol' : 'roles' }}
+          </span>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="refresh-button"
+        [disabled]="loading()"
+        (click)="loadRoles()"
+      >
+        Actualizar
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="state">
+        <div class="spinner"></div>
+        <p>Cargando roles...</p>
+      </div>
+    } @else if (error()) {
+      <div class="state error-state">
+        <strong>No pudimos cargar los roles</strong>
+        <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="loadRoles()"
+        >
+          Intentar nuevamente
+        </button>
+      </div>
+    } @else if (roles().length === 0) {
+      <div class="state">
+        <strong>No hay roles registrados</strong>
+
+        <p>
+          Los perfiles creados en LensFlow aparecerán aquí.
+        </p>
+      </div>
+    } @else {
+      <div class="roles-grid">
+        @for (role of roles(); track role.id) {
+          <article class="role-card">
+            <div class="role-icon">
+              {{ role.name.charAt(0) }}
+            </div>
+
+            <div class="role-info">
+              <h3>{{ role.name }}</h3>
+
+              <span>
+                Control de acceso RBAC
+              </span>
+            </div>
+
+            <div class="role-actions">
+              <button
+                type="button"
+                class="action-button"
+                (click)="openPermissionsModal(role)"
+              >
+                Ver permisos
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</section>
+
+@if (createModalOpen()) {
+  <div
+    class="modal-backdrop"
+    (click)="closeCreateModal()"
+  >
+    <section
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-role-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">
+            Seguridad y acceso
+          </span>
+
+          <h2 id="create-role-title">
+            Nuevo rol
+          </h2>
+
+          <p>
+            Crea un perfil para agrupar permisos.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          [disabled]="creating()"
+          (click)="closeCreateModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <form
+        class="role-form"
+        [formGroup]="createForm"
+        (ngSubmit)="createRole()"
+      >
+        @if (createError()) {
+          <div class="form-error">
+            {{ createError() }}
+          </div>
+        }
+
+        <label class="form-field">
+          <span>Nombre del rol</span>
+
+          <input
+            type="text"
+            formControlName="name"
+            placeholder="Ej. Recepción"
+          />
+
+          @if (
+            createForm.controls.name.touched &&
+            createForm.controls.name.invalid
+          ) {
+            <small class="field-error">
+              El nombre del rol es obligatorio.
+            </small>
+          }
+        </label>
+
+        <div class="role-help">
+          Los permisos se asignarán después de crear
+          el rol.
+        </div>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            [disabled]="creating()"
+            (click)="closeCreateModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="creating()"
+          >
+            @if (creating()) {
+              Creando...
+            } @else {
+              Crear rol
+            }
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (
+  permissionsModalOpen() &&
+  selectedRole();
+  as role
+) {
+  <div
+    class="modal-backdrop"
+    (click)="closePermissionsModal()"
+  >
+    <section
+      class="modal-card permissions-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="permissions-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">
+            Seguridad y acceso
+          </span>
+
+          <h2 id="permissions-title">
+            Permisos de {{ role.name }}
+          </h2>
+
+          <p>
+            Define las acciones que puede realizar
+            este perfil dentro de LensFlow.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          [disabled]="permissionsSaving()"
+          (click)="closePermissionsModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <div class="permissions-content">
+        @if (permissionsLoading()) {
+          <div class="state permissions-loading">
+            <div class="spinner"></div>
+
+            <p>
+              Cargando permisos...
+            </p>
+          </div>
+        } @else if (permissionsError()) {
+          <div class="form-error">
+            {{ permissionsError() }}
+          </div>
+        }
+
+        @if (
+          !permissionsLoading() &&
+          rolePermissions()
+        ) {
+          @if (selectedRoleProtected()) {
+            <div class="protected-role-message">
+              <strong>
+                Rol protegido
+              </strong>
+
+              <span>
+                Administrator mantiene todos los
+                permisos del sistema y no puede
+                modificarse desde esta pantalla.
+              </span>
+            </div>
+          }
+
+          <div class="permission-groups">
+            @for (
+              group of permissionGroups;
+              track group.label
+            ) {
+              <section class="permission-group">
+                <header>
+                  <h3>
+                    {{ group.label }}
+                  </h3>
+
+                  <span>
+                    {{
+                      group.permissions.length
+                    }}
+                    permisos
+                  </span>
+                </header>
+
+                <div class="permission-list">
+                  @for (
+                    permission of group.permissions;
+                    track permission.value
+                  ) {
+                    <label
+                      class="permission-option"
+                      [class.selected]="
+                        isPermissionSelected(
+                          permission.value
+                        )
+                      "
+                    >
+                      <input
+                        type="checkbox"
+                        [checked]="
+                          isPermissionSelected(
+                            permission.value
+                          )
+                        "
+                        [disabled]="
+                          !canManage() ||
+                          selectedRoleProtected() ||
+                          permissionsSaving()
+                        "
+                        (change)="
+                          togglePermission(
+                            permission.value
+                          )
+                        "
+                      />
+
+                      <div>
+                        <strong>
+                          {{ permission.label }}
+                        </strong>
+
+                        <p>
+                          {{
+                            permission.description
+                          }}
+                        </p>
+
+                        <code>
+                          {{ permission.value }}
+                        </code>
+                      </div>
+                    </label>
+                  }
+                </div>
+              </section>
+            }
+          </div>
+
+          <footer class="permissions-footer">
+            <div>
+              <strong>
+                {{
+                  selectedPermissions().length
+                }}
+              </strong>
+
+              <span>
+                permisos seleccionados
+              </span>
+            </div>
+
+            @if (
+              canManage() &&
+              !selectedRoleProtected()
+            ) {
+              <button
+                type="button"
+                class="primary-button"
+                [disabled]="permissionsSaving()"
+                (click)="savePermissions()"
+              >
+                @if (permissionsSaving()) {
+                  Guardando...
+                } @else {
+                  Guardar permisos
+                }
+              </button>
+            }
+          </footer>
+        }
+      </div>
+    </section>
+  </div>
+}

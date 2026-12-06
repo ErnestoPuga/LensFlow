@@ -1,0 +1,610 @@
+<section class="branches-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">
+        Estructura operativa
+      </span>
+
+      <h2>Sucursales</h2>
+
+      <p>
+        Administra las ubicaciones operativas
+        registradas dentro de LensFlow.
+      </p>
+    </div>
+
+    @if (canManage()) {
+      <button
+        type="button"
+        class="primary-button"
+        (click)="openCreateModal()"
+      >
+        <span>+</span>
+        Nueva sucursal
+      </button>
+    }
+  </header>
+
+  @if (successMessage()) {
+    <div class="success-message">
+      <strong>Operación completada</strong>
+      <span>{{ successMessage() }}</span>
+    </div>
+  }
+
+  <section class="branches-card">
+    <div class="card-header">
+      <div>
+        <h3>Sucursales registradas</h3>
+
+        @if (!loading() && !error()) {
+          <span>
+            {{ branches().length }}
+            {{
+              branches().length === 1
+                ? 'sucursal'
+                : 'sucursales'
+            }}
+          </span>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="refresh-button"
+        [disabled]="loading()"
+        (click)="loadBranches()"
+      >
+        Actualizar
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="state">
+        <div class="spinner"></div>
+        <p>Cargando sucursales...</p>
+      </div>
+    } @else if (error()) {
+      <div class="state error-state">
+        <strong>
+          No pudimos cargar las sucursales
+        </strong>
+
+        <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="loadBranches()"
+        >
+          Intentar nuevamente
+        </button>
+      </div>
+    } @else if (branches().length === 0) {
+      <div class="state">
+        <strong>
+          No hay sucursales registradas
+        </strong>
+
+        <p>
+          Las sucursales creadas en LensFlow
+          aparecerán aquí.
+        </p>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Sucursal</th>
+              <th>Ubicación</th>
+              <th>Estado</th>
+              <th class="actions-column">
+                Acciones
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (
+              branch of branches();
+              track branch.id
+            ) {
+              <tr>
+                <td>
+                  <span class="code-badge">
+                    {{ branch.code }}
+                  </span>
+                </td>
+
+                <td>
+                  <strong class="branch-name">
+                    {{ branch.name }}
+                  </strong>
+
+                  @if (branch.address) {
+                    <small class="branch-address">
+                      {{ branch.address }}
+                    </small>
+                  }
+                </td>
+
+                <td>
+                  @if (
+                    branch.city ||
+                    branch.state
+                  ) {
+                    {{ branch.city || '' }}
+
+                    @if (
+                      branch.city &&
+                      branch.state
+                    ) {
+                      ,
+                    }
+
+                    {{ branch.state || '' }}
+                  } @else {
+                    <span class="muted">
+                      Sin ubicación
+                    </span>
+                  }
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="
+                      branch.isActive
+                    "
+                    [class.inactive]="
+                      !branch.isActive
+                    "
+                  >
+                    {{
+                      branch.isActive
+                        ? 'Activa'
+                        : 'Inactiva'
+                    }}
+                  </span>
+                </td>
+
+                <td class="actions-column">
+                  @if (canManage()) {
+                    <button
+                      type="button"
+                      class="action-button"
+                      (click)="openEditModal(branch)"
+                    >
+                      Editar
+                    </button>
+
+                    <button
+                      type="button"
+                      class="action-button"
+                      [class.danger-action]="branch.isActive"
+                      [class.success-action]="!branch.isActive"
+                      (click)="openStatusModal(branch)"
+                    >
+                      {{
+                        branch.isActive
+                          ? 'Desactivar'
+                          : 'Activar'
+                      }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if (createModalOpen()) {
+  <div
+    class="modal-backdrop"
+    (click)="closeCreateModal()"
+  >
+    <section
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="create-branch-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">
+            Estructura operativa
+          </span>
+
+          <h2 id="create-branch-title">
+            Nueva sucursal
+          </h2>
+
+          <p>
+            Registra una ubicación de operación
+            para LensFlow.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          aria-label="Cerrar"
+          [disabled]="creating()"
+          (click)="closeCreateModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <form
+        class="branch-form"
+        [formGroup]="createForm"
+        (ngSubmit)="createBranch()"
+      >
+        @if (createError()) {
+          <div class="form-error">
+            {{ createError() }}
+          </div>
+        }
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Código</span>
+
+            <input
+              type="text"
+              formControlName="code"
+              placeholder="Ej. LEON"
+            />
+
+            @if (
+              createForm.controls.code.touched &&
+              createForm.controls.code.invalid
+            ) {
+              <small class="field-error">
+                El código es obligatorio.
+              </small>
+            }
+          </label>
+
+          <label class="form-field">
+            <span>Nombre</span>
+
+            <input
+              type="text"
+              formControlName="name"
+              placeholder="Ej. Sucursal León"
+            />
+
+            @if (
+              createForm.controls.name.touched &&
+              createForm.controls.name.invalid
+            ) {
+              <small class="field-error">
+                El nombre es obligatorio.
+              </small>
+            }
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Dirección</span>
+
+          <input
+            type="text"
+            formControlName="address"
+            placeholder="Calle, número, colonia"
+          />
+        </label>
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Ciudad</span>
+
+            <input
+              type="text"
+              formControlName="city"
+              placeholder="Ej. León"
+            />
+          </label>
+
+          <label class="form-field">
+            <span>Estado</span>
+
+            <input
+              type="text"
+              formControlName="state"
+              placeholder="Ej. Guanajuato"
+            />
+          </label>
+        </div>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            [disabled]="creating()"
+            (click)="closeCreateModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="creating()"
+          >
+            @if (creating()) {
+              Creando...
+            } @else {
+              Crear sucursal
+            }
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (editModalOpen()) {
+  <div
+    class="modal-backdrop"
+    (click)="closeEditModal()"
+  >
+    <section
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="edit-branch-title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">
+            Estructura operativa
+          </span>
+
+          <h2 id="edit-branch-title">
+            Editar sucursal
+          </h2>
+
+          <p>
+            Actualiza la información de la sucursal.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          [disabled]="editing()"
+          (click)="closeEditModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <form
+        class="branch-form"
+        [formGroup]="editForm"
+        (ngSubmit)="updateBranch()"
+      >
+        @if (editError()) {
+          <div class="form-error">
+            {{ editError() }}
+          </div>
+        }
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Código</span>
+
+            <input
+              type="text"
+              formControlName="code"
+            />
+
+            @if (
+              editForm.controls.code.touched &&
+              editForm.controls.code.invalid
+            ) {
+              <small class="field-error">
+                El código es obligatorio.
+              </small>
+            }
+          </label>
+
+          <label class="form-field">
+            <span>Nombre</span>
+
+            <input
+              type="text"
+              formControlName="name"
+            />
+
+            @if (
+              editForm.controls.name.touched &&
+              editForm.controls.name.invalid
+            ) {
+              <small class="field-error">
+                El nombre es obligatorio.
+              </small>
+            }
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Dirección</span>
+
+          <input
+            type="text"
+            formControlName="address"
+          />
+        </label>
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Ciudad</span>
+
+            <input
+              type="text"
+              formControlName="city"
+            />
+          </label>
+
+          <label class="form-field">
+            <span>Estado</span>
+
+            <input
+              type="text"
+              formControlName="state"
+            />
+          </label>
+        </div>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            [disabled]="editing()"
+            (click)="closeEditModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="editing()"
+          >
+            @if (editing()) {
+              Guardando...
+            } @else {
+              Guardar cambios
+            }
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (
+  statusModalOpen() &&
+  statusBranch();
+  as branch
+) {
+  <div
+    class="modal-backdrop"
+    (click)="closeStatusModal()"
+  >
+    <section
+      class="modal-card confirm-modal"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">
+            Estructura operativa
+          </span>
+
+          <h2>
+            {{
+              branch.isActive
+                ? 'Desactivar sucursal'
+                : 'Activar sucursal'
+            }}
+          </h2>
+
+          <p>
+            Confirma el cambio de estado.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          [disabled]="statusUpdating()"
+          (click)="closeStatusModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <div class="confirm-content">
+        @if (statusError()) {
+          <div class="form-error">
+            {{ statusError() }}
+          </div>
+        }
+
+        <div class="branch-summary">
+          <div class="branch-summary-icon">
+            {{ branch.code.charAt(0) }}
+          </div>
+
+          <div>
+            <strong>
+              {{ branch.name }}
+            </strong>
+
+            <span>
+              {{ branch.code }}
+            </span>
+          </div>
+        </div>
+
+        @if (branch.isActive) {
+          <p class="confirm-text">
+            Al desactivar esta sucursal dejará de estar
+            disponible para nuevas operaciones que
+            requieran una sucursal activa.
+          </p>
+        } @else {
+          <p class="confirm-text">
+            Al activar esta sucursal volverá a estar
+            disponible para las operaciones de LensFlow.
+          </p>
+        }
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            [disabled]="statusUpdating()"
+            (click)="closeStatusModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="button"
+            class="status-confirm-button"
+            [class.danger]="branch.isActive"
+            [class.success]="!branch.isActive"
+            [disabled]="statusUpdating()"
+            (click)="updateBranchStatus()"
+          >
+            @if (statusUpdating()) {
+              Guardando...
+            } @else {
+              {{
+                branch.isActive
+                  ? 'Sí, desactivar'
+                  : 'Sí, activar'
+              }}
+            }
+          </button>
+        </footer>
+      </div>
+    </section>
+  </div>
+}

@@ -1,0 +1,281 @@
+<section class="settings-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">
+        Configuración del sistema
+      </span>
+
+      <h2>Configuración general</h2>
+
+      <p>
+        Administra los datos generales y parámetros
+        operativos de LensFlow.
+      </p>
+    </div>
+
+    @if (
+      canManage() &&
+      !editing() &&
+      !loading() &&
+      !error()
+    ) {
+      <button
+        type="button"
+        class="primary-button"
+        (click)="startEditing()"
+      >
+        Editar configuración
+      </button>
+    }
+  </header>
+
+  @if (successMessage()) {
+    <div class="success-message">
+      <strong>Operación completada</strong>
+      <span>
+        {{ successMessage() }}
+      </span>
+    </div>
+  }
+
+  @if (loading()) {
+    <section class="settings-card">
+      <div class="state">
+        <div class="spinner"></div>
+        <p>
+          Cargando configuración...
+        </p>
+      </div>
+    </section>
+  } @else if (error()) {
+    <section class="settings-card">
+      <div class="state error-state">
+        <strong>
+          No pudimos cargar la configuración
+        </strong>
+
+        <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="loadSettings()"
+        >
+          Intentar nuevamente
+        </button>
+      </div>
+    </section>
+  } @else {
+    <form
+      class="settings-form"
+      [formGroup]="settingsForm"
+      (ngSubmit)="saveSettings()"
+    >
+      <section class="settings-card">
+        <header class="card-header">
+          <div>
+            <h3>Información de la empresa</h3>
+
+            <p>
+              Datos utilizados para identificar
+              la operación de LensFlow.
+            </p>
+          </div>
+        </header>
+
+        <div class="card-content">
+          @if (saveError()) {
+            <div class="form-error">
+              {{ saveError() }}
+            </div>
+          }
+
+          <div class="form-grid">
+            <label class="form-field">
+              <span>
+                Nombre comercial
+              </span>
+
+              <input
+                type="text"
+                formControlName="companyName"
+                placeholder="Lens Art"
+              />
+
+              @if (
+                settingsForm.controls.companyName.touched &&
+                settingsForm.controls.companyName.invalid
+              ) {
+                <small class="field-error">
+                  El nombre comercial es obligatorio.
+                </small>
+              }
+            </label>
+
+            <label class="form-field">
+              <span>
+                Razón social
+              </span>
+
+              <input
+                type="text"
+                formControlName="legalName"
+                placeholder="Razón social"
+              />
+            </label>
+          </div>
+
+          <label class="form-field">
+            <span>
+              RFC
+            </span>
+
+            <input
+              type="text"
+              formControlName="taxId"
+              placeholder="RFC"
+            />
+          </label>
+        </div>
+      </section>
+
+      <section class="settings-card">
+        <header class="card-header">
+          <div>
+            <h3>Regionalización</h3>
+
+            <p>
+              Zona horaria, moneda e idioma
+              utilizados por el sistema.
+            </p>
+          </div>
+        </header>
+
+        <div class="card-content">
+          <div class="form-grid three-columns">
+            <label class="form-field">
+              <span>
+                Zona horaria
+              </span>
+
+              <select
+                formControlName="timeZone"
+              >
+                <option
+                  value="America/Mexico_City"
+                >
+                  America/Mexico_City
+                </option>
+              </select>
+            </label>
+
+            <label class="form-field">
+              <span>
+                Moneda
+              </span>
+
+              <select
+                formControlName="currencyCode"
+              >
+                <option value="MXN">
+                  MXN — Peso mexicano
+                </option>
+              </select>
+            </label>
+
+            <label class="form-field">
+              <span>
+                Idioma / Región
+              </span>
+
+              <select
+                formControlName="locale"
+              >
+                <option value="es-MX">
+                  es-MX — Español (México)
+                </option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="settings-card system-info-card">
+        <header class="card-header">
+          <div>
+            <h3>Información del sistema</h3>
+
+            <p>
+              Estado del registro de configuración.
+            </p>
+          </div>
+        </header>
+
+        <div class="system-info">
+          <div>
+            <span>
+              Última actualización
+            </span>
+
+            <strong>
+              {{
+                formatDate(
+                  settings()?.updatedAtUtc ?? null
+                )
+              }}
+            </strong>
+          </div>
+
+          <div>
+            <span>
+              Zona horaria actual
+            </span>
+
+            <strong>
+              {{
+                settings()?.timeZone
+              }}
+            </strong>
+          </div>
+
+          <div>
+            <span>
+              Moneda actual
+            </span>
+
+            <strong>
+              {{
+                settings()?.currencyCode
+              }}
+            </strong>
+          </div>
+        </div>
+      </section>
+
+      @if (editing()) {
+        <footer class="form-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            [disabled]="saving()"
+            (click)="cancelEditing()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="saving()"
+          >
+            @if (saving()) {
+              Guardando...
+            } @else {
+              Guardar cambios
+            }
+          </button>
+        </footer>
+      }
+    </form>
+  }
+</section>
