@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
+import { environment } from '../../../../../environments/environment';
+
 import {
   CreateUserRequest,
   RoleListItem,
@@ -19,8 +21,11 @@ import {
 export class UsersService {
   private readonly http = inject(HttpClient);
 
-  private readonly usersUrl = '/api/v1/users';
-  private readonly rolesUrl = '/api/v1/roles';
+  private readonly usersUrl =
+    `${environment.apiBaseUrl}/users`;
+
+  private readonly rolesUrl =
+    `${environment.apiBaseUrl}/roles`;
 
   getUsers(): Observable<UserListItem[]> {
     return this.http.get<UserListItem[]>(
