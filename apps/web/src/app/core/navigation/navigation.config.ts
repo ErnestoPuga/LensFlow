@@ -59,15 +59,32 @@ export const navigationModules: readonly NavigationModule[] = [
     id: 'sales',
     label: 'Ventas',
     icon: 'sales',
-    items: disabledItems([
-      ['quotes', 'Cotizaciones'],
-      ['orders', 'Pedidos'],
-      ['capture', 'Capturar venta'],
-      ['clients', 'Ópticas / clientes'],
-      ['patients', 'Pacientes'],
-      ['history', 'Historial'],
-      ['commercial-terms', 'Condiciones comerciales'],
-    ]),
+    routePrefix: '/ventas',
+    items: [
+      ...disabledItems([
+        ['quotes', 'Cotizaciones'],
+        ['orders', 'Pedidos'],
+        ['capture', 'Capturar venta'],
+      ]),
+
+      {
+        id: 'clients',
+        label: 'Ópticas / clientes',
+        route: '/ventas/clientes',
+        requiredPermission:
+          AppPermissions.customers.view,
+        enabled: true,
+      },
+
+      ...disabledItems([
+        ['patients', 'Pacientes'],
+        ['history', 'Historial'],
+        [
+          'commercial-terms',
+          'Condiciones comerciales',
+        ],
+      ]),
+    ],
   },
   {
     id: 'production',

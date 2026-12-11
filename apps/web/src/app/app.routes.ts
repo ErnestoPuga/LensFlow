@@ -128,6 +128,24 @@ export const routes: Routes = [
             (module) => module.AuditPageComponent,
           ),
       },
+      {
+        path: 'ventas/clientes',
+        title: 'Ópticas / clientes | LensFlow',
+        data: {
+          eyebrow: 'Ventas',
+          title: 'Ópticas / clientes',
+          description:
+            'Administra las ópticas y clientes comerciales de Lens Art.',
+          badge: 'OC',
+        },
+        loadComponent: () =>
+          import(
+            './features/sales/customers/pages/customers-page/customers-page.component'
+          ).then(
+            (module) =>
+              module.CustomersPageComponent,
+          ),
+      },
     ],
   },
   {

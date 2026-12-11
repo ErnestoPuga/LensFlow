@@ -22,4 +22,8 @@ export const AppPermissions = {
   audit: {
     view: 'Audit.View',
   },
+  customers: {
+    view: 'Customers.View',
+    manage: 'Customers.Manage',
+  },
 } as const;

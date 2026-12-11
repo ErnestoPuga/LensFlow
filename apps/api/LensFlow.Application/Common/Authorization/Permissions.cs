@@ -37,6 +37,12 @@ public static class Permissions
         public const string View = "Audit.View";
     }
 
+    public static class Customers
+    {
+        public const string View = "Customers.View";
+        public const string Manage = "Customers.Manage";
+    }
+
     public static IReadOnlyCollection<string> All { get; } =
         new[]
         {
@@ -54,6 +60,9 @@ public static class Permissions
 
             Settings.View,
             Settings.Manage,
-            Audit.View
+            Audit.View,
+
+            Customers.View,
+            Customers.Manage
         };
 }

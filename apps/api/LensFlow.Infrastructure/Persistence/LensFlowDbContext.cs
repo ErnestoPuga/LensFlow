@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
+using LensFlow.Domain.Sales;
 
 namespace LensFlow.Infrastructure.Persistence;
 
@@ -35,6 +36,9 @@ public sealed class LensFlowDbContext
 
     public DbSet<AuditLog> AuditLogs =>
         Set<AuditLog>();
+
+    public DbSet<OpticalCustomer> OpticalCustomers =>
+        Set<OpticalCustomer>();
 
     public override int SaveChanges()
     {

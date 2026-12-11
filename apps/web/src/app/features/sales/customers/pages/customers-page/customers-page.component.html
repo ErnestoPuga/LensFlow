@@ -1,0 +1,585 @@
+<section class="customers-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Ventas</span>
+
+      <h2>Ópticas / clientes</h2>
+
+      <p>
+        Administra las ópticas y clientes
+        comerciales registrados en LensFlow.
+      </p>
+    </div>
+
+    @if (canManage()) {
+      <button
+        type="button"
+        class="primary-button"
+        (click)="openCreateModal()"
+      >
+        <span>+</span>
+        Nueva óptica
+      </button>
+    }
+  </header>
+
+  @if (successMessage()) {
+    <div class="success-message">
+      <strong>Operación completada</strong>
+      <span>{{ successMessage() }}</span>
+    </div>
+  }
+
+  <section class="customers-card">
+    <div class="card-header">
+      <div>
+        <h3>Ópticas registradas</h3>
+
+        @if (!loading() && !error()) {
+          <span>
+            {{ customers().length }}
+            {{
+              customers().length === 1
+                ? 'cliente'
+                : 'clientes'
+            }}
+          </span>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="refresh-button"
+        [disabled]="loading()"
+        (click)="loadCustomers()"
+      >
+        Actualizar
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="state">
+        <div class="spinner"></div>
+        <p>Cargando clientes...</p>
+      </div>
+    } @else if (error()) {
+      <div class="state error-state">
+        <strong>
+          No pudimos cargar los clientes
+        </strong>
+
+        <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="loadCustomers()"
+        >
+          Intentar nuevamente
+        </button>
+      </div>
+    } @else if (customers().length === 0) {
+      <div class="state">
+        <strong>
+          No hay ópticas registradas
+        </strong>
+
+        <p>
+          Las ópticas creadas en LensFlow
+          aparecerán aquí.
+        </p>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Óptica / cliente</th>
+              <th>Contacto</th>
+              <th>Ubicación</th>
+              <th>Estado</th>
+              <th class="actions-column">
+                Acciones
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (
+              customer of customers();
+              track customer.id
+            ) {
+              <tr>
+                <td>
+                  <span class="code-badge">
+                    {{ customer.code }}
+                  </span>
+                </td>
+
+                <td>
+                  <strong>
+                    {{ customer.tradeName }}
+                  </strong>
+
+                  @if (customer.legalName) {
+                    <small>
+                      {{ customer.legalName }}
+                    </small>
+                  }
+
+                  @if (customer.taxId) {
+                    <small>
+                      RFC: {{ customer.taxId }}
+                    </small>
+                  }
+                </td>
+
+                <td>
+                  @if (customer.contactName) {
+                    <strong>
+                      {{ customer.contactName }}
+                    </strong>
+                  }
+
+                  @if (customer.phone) {
+                    <small>
+                      {{ customer.phone }}
+                    </small>
+                  }
+
+                  @if (customer.email) {
+                    <small>
+                      {{ customer.email }}
+                    </small>
+                  }
+                </td>
+
+                <td>
+                  @if (
+                    customer.city ||
+                    customer.state
+                  ) {
+                    {{ customer.city || '' }}
+
+                    @if (
+                      customer.city &&
+                      customer.state
+                    ) {
+                      ,
+                    }
+
+                    {{ customer.state || '' }}
+                  } @else {
+                    <span class="muted">
+                      Sin ubicación
+                    </span>
+                  }
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="customer.isActive"
+                    [class.inactive]="!customer.isActive"
+                  >
+                    {{
+                      customer.isActive
+                        ? 'Activo'
+                        : 'Inactivo'
+                    }}
+                  </span>
+                </td>
+
+                <td class="actions-column">
+                  @if (canManage()) {
+                    <button
+                      type="button"
+                      class="action-button"
+                      (click)="openEditModal(customer)"
+                    >
+                      Editar
+                    </button>
+
+                    <button
+                      type="button"
+                      class="action-button"
+                      [class.danger-action]="customer.isActive"
+                      [class.success-action]="!customer.isActive"
+                      (click)="openStatusModal(customer)"
+                    >
+                      {{
+                        customer.isActive
+                          ? 'Desactivar'
+                          : 'Activar'
+                      }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if (createModalOpen()) {
+  <div
+    class="modal-backdrop"
+    (click)="closeCreateModal()"
+  >
+    <section
+      class="modal-card"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">Ventas</span>
+          <h2>Nueva óptica</h2>
+
+          <p>
+            Registra la información comercial
+            y de contacto del cliente.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          (click)="closeCreateModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <form
+        class="customer-form"
+        [formGroup]="createForm"
+        (ngSubmit)="createCustomer()"
+      >
+        @if (createError()) {
+          <div class="form-error">
+            {{ createError() }}
+          </div>
+        }
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Código *</span>
+            <input
+              formControlName="code"
+              placeholder="Ej. OPT-001"
+            />
+          </label>
+
+          <label class="form-field">
+            <span>Nombre comercial *</span>
+            <input
+              formControlName="tradeName"
+              placeholder="Ej. Óptica Central"
+            />
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Razón social</span>
+            <input formControlName="legalName" />
+          </label>
+
+          <label class="form-field">
+            <span>RFC</span>
+            <input formControlName="taxId" />
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Contacto</span>
+            <input formControlName="contactName" />
+          </label>
+
+          <label class="form-field">
+            <span>Teléfono</span>
+            <input formControlName="phone" />
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Correo electrónico</span>
+          <input
+            type="email"
+            formControlName="email"
+          />
+
+          @if (
+            createForm.controls.email.touched &&
+            createForm.controls.email.invalid
+          ) {
+            <small class="field-error">
+              Ingresa un correo electrónico válido.
+            </small>
+          }
+        </label>
+
+        <label class="form-field">
+          <span>Dirección</span>
+          <input formControlName="address" />
+        </label>
+
+        <div class="form-grid form-grid-three">
+          <label class="form-field">
+            <span>Ciudad</span>
+            <input formControlName="city" />
+          </label>
+
+          <label class="form-field">
+            <span>Estado</span>
+            <input formControlName="state" />
+          </label>
+
+          <label class="form-field">
+            <span>Código postal</span>
+            <input formControlName="postalCode" />
+          </label>
+        </div>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            (click)="closeCreateModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="creating()"
+          >
+            @if (creating()) {
+              Creando...
+            } @else {
+              Crear óptica
+            }
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (
+  editModalOpen() &&
+  selectedCustomer();
+  as customer
+) {
+  <div
+    class="modal-backdrop"
+    (click)="closeEditModal()"
+  >
+    <section
+      class="modal-card"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">Ventas</span>
+          <h2>Editar óptica</h2>
+          <p>{{ customer.tradeName }}</p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          (click)="closeEditModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <form
+        class="customer-form"
+        [formGroup]="editForm"
+        (ngSubmit)="updateCustomer()"
+      >
+        @if (editError()) {
+          <div class="form-error">
+            {{ editError() }}
+          </div>
+        }
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Código *</span>
+            <input formControlName="code" />
+          </label>
+
+          <label class="form-field">
+            <span>Nombre comercial *</span>
+            <input formControlName="tradeName" />
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Razón social</span>
+            <input formControlName="legalName" />
+          </label>
+
+          <label class="form-field">
+            <span>RFC</span>
+            <input formControlName="taxId" />
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Contacto</span>
+            <input formControlName="contactName" />
+          </label>
+
+          <label class="form-field">
+            <span>Teléfono</span>
+            <input formControlName="phone" />
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Correo electrónico</span>
+          <input
+            type="email"
+            formControlName="email"
+          />
+        </label>
+
+        <label class="form-field">
+          <span>Dirección</span>
+          <input formControlName="address" />
+        </label>
+
+        <div class="form-grid form-grid-three">
+          <label class="form-field">
+            <span>Ciudad</span>
+            <input formControlName="city" />
+          </label>
+
+          <label class="form-field">
+            <span>Estado</span>
+            <input formControlName="state" />
+          </label>
+
+          <label class="form-field">
+            <span>Código postal</span>
+            <input formControlName="postalCode" />
+          </label>
+        </div>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            (click)="closeEditModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="editing()"
+          >
+            @if (editing()) {
+              Guardando...
+            } @else {
+              Guardar cambios
+            }
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (
+  statusModalOpen() &&
+  statusCustomer();
+  as customer
+) {
+  <div
+    class="modal-backdrop"
+    (click)="closeStatusModal()"
+  >
+    <section
+      class="modal-card confirm-modal"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">Ventas</span>
+
+          <h2>
+            {{
+              customer.isActive
+                ? 'Desactivar cliente'
+                : 'Activar cliente'
+            }}
+          </h2>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          (click)="closeStatusModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <div class="confirm-content">
+        @if (statusError()) {
+          <div class="form-error">
+            {{ statusError() }}
+          </div>
+        }
+
+        <h3>{{ customer.tradeName }}</h3>
+
+        <p>
+          {{
+            customer.isActive
+              ? 'Este cliente dejará de estar disponible para nuevas operaciones.'
+              : 'Este cliente volverá a estar disponible para nuevas operaciones.'
+          }}
+        </p>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            (click)="closeStatusModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="button"
+            class="status-confirm-button"
+            [class.danger]="customer.isActive"
+            [class.success]="!customer.isActive"
+            (click)="updateCustomerStatus()"
+          >
+            {{
+              customer.isActive
+                ? 'Sí, desactivar'
+                : 'Sí, activar'
+            }}
+          </button>
+        </footer>
+      </div>
+    </section>
+  </div>
+}
