@@ -31,4 +31,7 @@ public sealed class OpticalCustomer
     public DateTime CreatedAtUtc { get; set; }
 
     public DateTime? UpdatedAtUtc { get; set; }
+
+    public ICollection<Patient> Patients { get; set; } =
+    new List<Patient>();
 }

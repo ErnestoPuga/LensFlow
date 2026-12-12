@@ -65,7 +65,43 @@ export class CustomersPageComponent {
           AppPermissions.customers.manage,
         ) ?? false,
   );
+  readonly searchTerm = signal('');
+  readonly filteredCustomers = computed(
+    () => {
+      const term = this.searchTerm()
+        .trim()
+        .toLocaleLowerCase('es-MX');
 
+      if (!term) {
+        return this.customers();
+      }
+
+      return this.customers().filter(
+        (customer) => {
+          const searchableValues = [
+            customer.code,
+            customer.tradeName,
+            customer.legalName,
+            customer.taxId,
+            customer.contactName,
+            customer.phone,
+            customer.email,
+            customer.address,
+            customer.city,
+            customer.state,
+            customer.postalCode,
+          ];
+
+          return searchableValues.some(
+            (value) =>
+              value
+                ?.toLocaleLowerCase('es-MX')
+                .includes(term),
+          );
+        },
+      );
+    },
+  );
   readonly createForm =
     this.formBuilder.nonNullable.group({
       code: [
@@ -198,10 +234,23 @@ export class CustomersPageComponent {
         '',
         Validators.maxLength(15),
       ],
+
+        
+
+
     });
 
   constructor() {
     this.loadCustomers();
+  }
+
+  updateSearch(
+    event: Event,
+  ): void {
+    const input =
+      event.target as HTMLInputElement;
+
+    this.searchTerm.set(input.value);
   }
 
   loadCustomers(): void {

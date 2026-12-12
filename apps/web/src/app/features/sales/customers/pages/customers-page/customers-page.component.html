@@ -57,6 +57,46 @@
       </button>
     </div>
 
+    <div class="customers-toolbar">
+      <div class="search-box">
+        <span
+          class="search-icon"
+          aria-hidden="true"
+        >
+          ⌕
+        </span>
+
+        <input
+          type="search"
+          placeholder="Buscar por nombre, código, RFC, contacto..."
+          [value]="searchTerm()"
+          (input)="updateSearch($event)"
+        />
+
+        @if (searchTerm()) {
+          <button
+            type="button"
+            class="clear-search"
+            aria-label="Limpiar búsqueda"
+            (click)="searchTerm.set('')"
+          >
+            ×
+          </button>
+        }
+      </div>
+
+      @if (searchTerm()) {
+        <span class="search-results">
+          {{ filteredCustomers().length }}
+          {{
+            filteredCustomers().length === 1
+              ? 'resultado'
+              : 'resultados'
+          }}
+        </span>
+      }
+    </div>
+
     @if (loading()) {
       <div class="state">
         <div class="spinner"></div>
@@ -89,6 +129,28 @@
           aparecerán aquí.
         </p>
       </div>
+    } @else if (
+      searchTerm() &&
+      filteredCustomers().length === 0
+    ) {
+      <div class="state">
+        <strong>
+          No encontramos coincidencias
+        </strong>
+
+        <p>
+          No hay clientes que coincidan con
+          "{{ searchTerm() }}".
+        </p>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="searchTerm.set('')"
+        >
+          Limpiar búsqueda
+        </button>
+      </div>
     } @else {
       <div class="table-wrapper">
         <table>
@@ -107,7 +169,7 @@
 
           <tbody>
             @for (
-              customer of customers();
+              customer of filteredCustomers();
               track customer.id
             ) {
               <tr>

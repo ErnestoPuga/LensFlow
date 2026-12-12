@@ -1,0 +1,763 @@
+<section class="patients-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Ventas</span>
+
+      <h2>Pacientes</h2>
+
+      <p>
+        Administra los pacientes registrados
+        para cada óptica o cliente de LensFlow.
+      </p>
+    </div>
+
+    @if (canManage()) {
+      <button
+        type="button"
+        class="primary-button"
+        [disabled]="
+          customersLoading() ||
+          activeCustomers().length === 0
+        "
+        (click)="openCreateModal()"
+      >
+        <span>+</span>
+        Nuevo paciente
+      </button>
+    }
+  </header>
+
+  @if (successMessage()) {
+    <div class="success-message">
+      <strong>Operación completada</strong>
+      <span>{{ successMessage() }}</span>
+    </div>
+  }
+
+  @if (
+    !customersLoading() &&
+    activeCustomers().length === 0 &&
+    canManage()
+  ) {
+    <div class="warning-message">
+      <strong>
+        No hay ópticas activas
+      </strong>
+
+      <span>
+        Debes tener al menos una óptica activa
+        antes de registrar nuevos pacientes.
+      </span>
+    </div>
+  }
+
+  <section class="patients-card">
+    <div class="card-header">
+      <div>
+        <h3>Pacientes registrados</h3>
+
+        @if (!loading() && !error()) {
+          <span>
+            {{ patients().length }}
+            {{
+              patients().length === 1
+                ? 'paciente'
+                : 'pacientes'
+            }}
+          </span>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="refresh-button"
+        [disabled]="loading()"
+        (click)="loadPatients()"
+      >
+        Actualizar
+      </button>
+    </div>
+
+    <div class="patients-toolbar">
+      <div class="search-box">
+        <span
+          class="search-icon"
+          aria-hidden="true"
+        >
+          ⌕
+        </span>
+
+        <input
+          type="search"
+          placeholder="Buscar paciente por nombre, teléfono, correo u óptica..."
+          [value]="searchTerm()"
+          (input)="updateSearch($event)"
+        />
+
+        @if (searchTerm()) {
+          <button
+            type="button"
+            class="clear-search"
+            aria-label="Limpiar búsqueda"
+            (click)="searchTerm.set('')"
+          >
+            ×
+          </button>
+        }
+      </div>
+
+      @if (searchTerm()) {
+        <span class="search-results">
+          {{ filteredPatients().length }}
+          {{
+            filteredPatients().length === 1
+              ? 'resultado'
+              : 'resultados'
+          }}
+        </span>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="state">
+        <div class="spinner"></div>
+        <p>Cargando pacientes...</p>
+      </div>
+    } @else if (error()) {
+      <div class="state error-state">
+        <strong>
+          No pudimos cargar los pacientes
+        </strong>
+
+        <p>{{ error() }}</p>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="loadPatients()"
+        >
+          Intentar nuevamente
+        </button>
+      </div>
+    } @else if (patients().length === 0) {
+      <div class="state">
+        <strong>
+          No hay pacientes registrados
+        </strong>
+
+        <p>
+          Los pacientes registrados en LensFlow
+          aparecerán aquí.
+        </p>
+      </div>
+    } @else if (
+      searchTerm() &&
+      filteredPatients().length === 0
+    ) {
+      <div class="state">
+        <strong>
+          No encontramos pacientes
+        </strong>
+
+        <p>
+          No hay registros que coincidan con
+          "{{ searchTerm() }}".
+        </p>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="searchTerm.set('')"
+        >
+          Limpiar búsqueda
+        </button>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Paciente</th>
+              <th>Óptica / cliente</th>
+              <th>Contacto</th>
+              <th>Nacimiento</th>
+              <th>Estado</th>
+              <th class="actions-column">
+                Acciones
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (
+              patient of filteredPatients();
+              track patient.id
+            ) {
+              <tr>
+                <td>
+                  <strong class="patient-name">
+                    {{ fullName(patient) }}
+                  </strong>
+
+                  @if (patient.notes) {
+                    <small
+                      class="patient-notes"
+                      [title]="patient.notes"
+                    >
+                      {{ patient.notes }}
+                    </small>
+                  }
+                </td>
+
+                <td>
+                  <span class="code-badge">
+                    {{
+                      patient.opticalCustomerCode
+                    }}
+                  </span>
+
+                  <small>
+                    {{
+                      patient.opticalCustomerTradeName
+                    }}
+                  </small>
+                </td>
+
+                <td>
+                  @if (patient.phone) {
+                    <span>
+                      {{ patient.phone }}
+                    </span>
+                  }
+
+                  @if (patient.email) {
+                    <small>
+                      {{ patient.email }}
+                    </small>
+                  }
+
+                  @if (
+                    !patient.phone &&
+                    !patient.email
+                  ) {
+                    <span class="muted">
+                      Sin contacto
+                    </span>
+                  }
+                </td>
+
+                <td>
+                  @if (patient.birthDate) {
+                    {{ patient.birthDate }}
+                  } @else {
+                    <span class="muted">
+                      Sin registrar
+                    </span>
+                  }
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="patient.isActive"
+                    [class.inactive]="!patient.isActive"
+                  >
+                    {{
+                      patient.isActive
+                        ? 'Activo'
+                        : 'Inactivo'
+                    }}
+                  </span>
+                </td>
+
+                <td class="actions-column">
+                  @if (canManage()) {
+                    <button
+                      type="button"
+                      class="action-button"
+                      (click)="openEditModal(patient)"
+                    >
+                      Editar
+                    </button>
+
+                    <button
+                      type="button"
+                      class="action-button"
+                      [class.danger-action]="patient.isActive"
+                      [class.success-action]="!patient.isActive"
+                      (click)="openStatusModal(patient)"
+                    >
+                      {{
+                        patient.isActive
+                          ? 'Desactivar'
+                          : 'Activar'
+                      }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if (createModalOpen()) {
+  <div
+    class="modal-backdrop"
+    (click)="closeCreateModal()"
+  >
+    <section
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">
+            Ventas
+          </span>
+
+          <h2>Nuevo paciente</h2>
+
+          <p>
+            Registra un paciente y asígnalo
+            a una óptica o cliente.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          [disabled]="creating()"
+          (click)="closeCreateModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <form
+        class="patient-form"
+        [formGroup]="createForm"
+        (ngSubmit)="createPatient()"
+      >
+        @if (createError()) {
+          <div class="form-error">
+            {{ createError() }}
+          </div>
+        }
+
+        <label class="form-field">
+          <span>Óptica / cliente *</span>
+
+          <select
+            formControlName="opticalCustomerId"
+          >
+            <option value="">
+              Selecciona una óptica
+            </option>
+
+            @for (
+              customer of activeCustomers();
+              track customer.id
+            ) {
+              <option [value]="customer.id">
+                {{ customer.code }} —
+                {{ customer.tradeName }}
+              </option>
+            }
+          </select>
+
+          @if (
+            createForm.controls
+              .opticalCustomerId.touched &&
+            createForm.controls
+              .opticalCustomerId.invalid
+          ) {
+            <small class="field-error">
+              Selecciona una óptica.
+            </small>
+          }
+        </label>
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Nombre *</span>
+
+            <input
+              type="text"
+              formControlName="firstName"
+              placeholder="Ej. María"
+            />
+          </label>
+
+          <label class="form-field">
+            <span>Apellido paterno *</span>
+
+            <input
+              type="text"
+              formControlName="lastName"
+              placeholder="Ej. López"
+            />
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Apellido materno</span>
+
+            <input
+              type="text"
+              formControlName="secondLastName"
+              placeholder="Ej. García"
+            />
+          </label>
+
+          <label class="form-field">
+            <span>Fecha de nacimiento</span>
+
+            <input
+              type="date"
+              formControlName="birthDate"
+              [max]="today"
+            />
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Teléfono</span>
+
+            <input
+              type="tel"
+              formControlName="phone"
+            />
+          </label>
+
+          <label class="form-field">
+            <span>Correo electrónico</span>
+
+            <input
+              type="email"
+              formControlName="email"
+            />
+
+            @if (
+              createForm.controls.email.touched &&
+              createForm.controls.email.invalid
+            ) {
+              <small class="field-error">
+                Ingresa un correo válido.
+              </small>
+            }
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Notas</span>
+
+          <textarea
+            rows="4"
+            formControlName="notes"
+            placeholder="Observaciones del paciente..."
+          ></textarea>
+        </label>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            [disabled]="creating()"
+            (click)="closeCreateModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="creating()"
+          >
+            @if (creating()) {
+              Creando...
+            } @else {
+              Crear paciente
+            }
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (
+  editModalOpen() &&
+  selectedPatient();
+  as patient
+) {
+  <div
+    class="modal-backdrop"
+    (click)="closeEditModal()"
+  >
+    <section
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">
+            Ventas
+          </span>
+
+          <h2>Editar paciente</h2>
+
+          <p>
+            {{ fullName(patient) }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          [disabled]="editing()"
+          (click)="closeEditModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <form
+        class="patient-form"
+        [formGroup]="editForm"
+        (ngSubmit)="updatePatient()"
+      >
+        @if (editError()) {
+          <div class="form-error">
+            {{ editError() }}
+          </div>
+        }
+
+        <label class="form-field">
+          <span>Óptica / cliente *</span>
+
+          <select
+            formControlName="opticalCustomerId"
+          >
+            @for (
+              customer of editCustomerOptions();
+              track customer.id
+            ) {
+              <option [value]="customer.id">
+                {{ customer.code }} —
+                {{ customer.tradeName }}
+                {{
+                  customer.isActive
+                    ? ''
+                    : '(Inactiva)'
+                }}
+              </option>
+            }
+          </select>
+        </label>
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Nombre *</span>
+
+            <input
+              type="text"
+              formControlName="firstName"
+            />
+          </label>
+
+          <label class="form-field">
+            <span>Apellido paterno *</span>
+
+            <input
+              type="text"
+              formControlName="lastName"
+            />
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Apellido materno</span>
+
+            <input
+              type="text"
+              formControlName="secondLastName"
+            />
+          </label>
+
+          <label class="form-field">
+            <span>Fecha de nacimiento</span>
+
+            <input
+              type="date"
+              formControlName="birthDate"
+              [max]="today"
+            />
+          </label>
+        </div>
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Teléfono</span>
+
+            <input
+              type="tel"
+              formControlName="phone"
+            />
+          </label>
+
+          <label class="form-field">
+            <span>Correo electrónico</span>
+
+            <input
+              type="email"
+              formControlName="email"
+            />
+          </label>
+        </div>
+
+        <label class="form-field">
+          <span>Notas</span>
+
+          <textarea
+            rows="4"
+            formControlName="notes"
+          ></textarea>
+        </label>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            [disabled]="editing()"
+            (click)="closeEditModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="editing()"
+          >
+            @if (editing()) {
+              Guardando...
+            } @else {
+              Guardar cambios
+            }
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (
+  statusModalOpen() &&
+  statusPatient();
+  as patient
+) {
+  <div
+    class="modal-backdrop"
+    (click)="closeStatusModal()"
+  >
+    <section
+      class="modal-card confirm-modal"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">
+            Ventas
+          </span>
+
+          <h2>
+            {{
+              patient.isActive
+                ? 'Desactivar paciente'
+                : 'Activar paciente'
+            }}
+          </h2>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          [disabled]="statusUpdating()"
+          (click)="closeStatusModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <div class="confirm-content">
+        @if (statusError()) {
+          <div class="form-error">
+            {{ statusError() }}
+          </div>
+        }
+
+        <h3>
+          {{ fullName(patient) }}
+        </h3>
+
+        <p>
+          Óptica:
+          <strong>
+            {{
+              patient.opticalCustomerTradeName
+            }}
+          </strong>
+        </p>
+
+        <p>
+          {{
+            patient.isActive
+              ? 'El paciente dejará de estar disponible para nuevas operaciones.'
+              : 'El paciente volverá a estar disponible para nuevas operaciones.'
+          }}
+        </p>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            [disabled]="statusUpdating()"
+            (click)="closeStatusModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="button"
+            class="status-confirm-button"
+            [class.danger]="patient.isActive"
+            [class.success]="!patient.isActive"
+            [disabled]="statusUpdating()"
+            (click)="updatePatientStatus()"
+          >
+            @if (statusUpdating()) {
+              Guardando...
+            } @else {
+              {{
+                patient.isActive
+                  ? 'Sí, desactivar'
+                  : 'Sí, activar'
+              }}
+            }
+          </button>
+        </footer>
+      </div>
+    </section>
+  </div>
+}

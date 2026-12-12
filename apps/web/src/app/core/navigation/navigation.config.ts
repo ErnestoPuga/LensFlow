@@ -76,8 +76,16 @@ export const navigationModules: readonly NavigationModule[] = [
         enabled: true,
       },
 
+      {
+        id: 'patients',
+        label: 'Pacientes',
+        route: '/ventas/pacientes',
+        requiredPermission:
+          AppPermissions.patients.view,
+        enabled: true,
+      },
+
       ...disabledItems([
-        ['patients', 'Pacientes'],
         ['history', 'Historial'],
         [
           'commercial-terms',

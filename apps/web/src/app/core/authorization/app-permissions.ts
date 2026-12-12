@@ -26,4 +26,10 @@ export const AppPermissions = {
     view: 'Customers.View',
     manage: 'Customers.Manage',
   },
+  patients: {
+    view: 'Patients.View',
+    manage: 'Patients.Manage',
+  },
+
 } as const;
+

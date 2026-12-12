@@ -146,6 +146,24 @@ export const routes: Routes = [
               module.CustomersPageComponent,
           ),
       },
+      {
+        path: 'ventas/pacientes',
+        title: 'Pacientes | LensFlow',
+        data: {
+          eyebrow: 'Ventas',
+          title: 'Pacientes',
+          description:
+            'Administra los pacientes asociados a las ópticas y clientes de Lens Art.',
+          badge: 'PA',
+        },
+        loadComponent: () =>
+          import(
+            './features/sales/patients/pages/patients-page/patients-page.component'
+          ).then(
+            (module) =>
+              module.PatientsPageComponent,
+          ),
+      },
     ],
   },
   {

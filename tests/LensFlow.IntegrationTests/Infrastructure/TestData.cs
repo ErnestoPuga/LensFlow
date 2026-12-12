@@ -56,4 +56,24 @@ internal static class TestData
             CreatedAtUtc = DateTime.UtcNow
         };
     }
+
+    public static Patient CreatePatient(
+        Guid opticalCustomerId,
+        bool isActive = true)
+    {
+        return new Patient
+        {
+            Id = Guid.NewGuid(),
+            OpticalCustomerId = opticalCustomerId,
+            FirstName = "Paciente",
+            LastName = $"Prueba-{Guid.NewGuid():N}",
+            SecondLastName = "LensFlow",
+            BirthDate = new DateOnly(1995, 5, 15),
+            Phone = "4771234567",
+            Email = $"patient-{Guid.NewGuid():N}@lensflow.test",
+            Notes = "Paciente de prueba",
+            IsActive = isActive,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+    }
 }

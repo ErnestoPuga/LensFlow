@@ -40,6 +40,9 @@ public sealed class LensFlowDbContext
     public DbSet<OpticalCustomer> OpticalCustomers =>
         Set<OpticalCustomer>();
 
+    public DbSet<Patient> Patients =>
+        Set<Patient>();
+
     public override int SaveChanges()
     {
         AddAuditLogs();
