@@ -164,6 +164,24 @@ export const routes: Routes = [
               module.PatientsPageComponent,
           ),
       },
+      {
+        path: 'ventas/condiciones-comerciales',
+        title: 'Condiciones comerciales | LensFlow',
+        data: {
+          eyebrow: 'Ventas',
+          title: 'Condiciones comerciales',
+          description:
+            'Administra descuentos, crédito y límites comerciales por óptica.',
+          badge: 'CC',
+        },
+        loadComponent: () =>
+          import(
+            './features/sales/commercial-conditions/pages/commercial-conditions-page/commercial-conditions-page.component'
+          ).then(
+            (module) =>
+              module.CommercialConditionsPageComponent,
+          ),
+      },
     ],
   },
   {

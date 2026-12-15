@@ -27,4 +27,7 @@ public sealed class Patient
     public DateTime CreatedAtUtc { get; set; }
 
     public DateTime? UpdatedAtUtc { get; set; }
+
+    public ICollection<Quotation> Quotations { get; set; } =
+    new List<Quotation>();
 }

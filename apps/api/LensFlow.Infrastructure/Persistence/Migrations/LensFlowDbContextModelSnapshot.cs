@@ -216,6 +216,50 @@ namespace LensFlow.Infrastructure.Persistence.Migrations
                     b.ToTable("Warehouses", "configuration");
                 });
 
+            modelBuilder.Entity("LensFlow.Domain.Sales.CommercialCondition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreditDays")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("CreditEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("CreditLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("DiscountPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("OpticalCustomerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OpticalCustomerId")
+                        .IsUnique();
+
+                    b.ToTable("CommercialConditions", "sales");
+                });
+
             modelBuilder.Entity("LensFlow.Domain.Sales.OpticalCustomer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -345,6 +389,142 @@ namespace LensFlow.Infrastructure.Persistence.Migrations
                     b.HasIndex("OpticalCustomerId");
 
                     b.ToTable("Patients", "sales");
+                });
+
+            modelBuilder.Entity("LensFlow.Domain.Sales.Quotation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreditDaysApplied")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("CreditEnabledApplied")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("CreditLimitApplied")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("DiscountPercentApplied")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("Folio")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateOnly>("IssueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("OpticalCustomerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TaxAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("ValidUntilDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Folio")
+                        .IsUnique();
+
+                    b.HasIndex("IssueDate");
+
+                    b.HasIndex("OpticalCustomerId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("Quotations", "sales");
+                });
+
+            modelBuilder.Entity("LensFlow.Domain.Sales.QuotationItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("ItemCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<Guid>("QuotationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TaxAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TaxRate")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuotationId");
+
+                    b.ToTable("QuotationItems", "sales");
                 });
 
             modelBuilder.Entity("LensFlow.Infrastructure.Identity.ApplicationUser", b =>
@@ -567,6 +747,17 @@ namespace LensFlow.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("LensFlow.Domain.Sales.CommercialCondition", b =>
+                {
+                    b.HasOne("LensFlow.Domain.Sales.OpticalCustomer", "OpticalCustomer")
+                        .WithOne("CommercialCondition")
+                        .HasForeignKey("LensFlow.Domain.Sales.CommercialCondition", "OpticalCustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("OpticalCustomer");
+                });
+
             modelBuilder.Entity("LensFlow.Domain.Sales.Patient", b =>
                 {
                     b.HasOne("LensFlow.Domain.Sales.OpticalCustomer", "OpticalCustomer")
@@ -576,6 +767,35 @@ namespace LensFlow.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("OpticalCustomer");
+                });
+
+            modelBuilder.Entity("LensFlow.Domain.Sales.Quotation", b =>
+                {
+                    b.HasOne("LensFlow.Domain.Sales.OpticalCustomer", "OpticalCustomer")
+                        .WithMany("Quotations")
+                        .HasForeignKey("OpticalCustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LensFlow.Domain.Sales.Patient", "Patient")
+                        .WithMany("Quotations")
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("OpticalCustomer");
+
+                    b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("LensFlow.Domain.Sales.QuotationItem", b =>
+                {
+                    b.HasOne("LensFlow.Domain.Sales.Quotation", "Quotation")
+                        .WithMany("Items")
+                        .HasForeignKey("QuotationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Quotation");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -631,7 +851,21 @@ namespace LensFlow.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("LensFlow.Domain.Sales.OpticalCustomer", b =>
                 {
+                    b.Navigation("CommercialCondition");
+
                     b.Navigation("Patients");
+
+                    b.Navigation("Quotations");
+                });
+
+            modelBuilder.Entity("LensFlow.Domain.Sales.Patient", b =>
+                {
+                    b.Navigation("Quotations");
+                });
+
+            modelBuilder.Entity("LensFlow.Domain.Sales.Quotation", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

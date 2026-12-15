@@ -58,6 +58,16 @@ public sealed class LensFlowDbContext
         return base.SaveChangesAsync(cancellationToken);
     }
 
+    public DbSet<Quotation> Quotations =>
+    Set<Quotation>();
+
+    public DbSet<QuotationItem> QuotationItems =>
+    Set<QuotationItem>();
+
+    public DbSet<CommercialCondition>
+    CommercialConditions =>
+        Set<CommercialCondition>();
+
     protected override void OnModelCreating(
         ModelBuilder modelBuilder)
     {

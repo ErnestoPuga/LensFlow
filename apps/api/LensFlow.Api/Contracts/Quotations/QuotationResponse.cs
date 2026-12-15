@@ -1,0 +1,25 @@
+namespace LensFlow.Api.Contracts.Quotations;
+
+public sealed record QuotationResponse(
+    Guid Id,
+    string Folio,
+    Guid OpticalCustomerId,
+    string OpticalCustomerCode,
+    string OpticalCustomerTradeName,
+    Guid? PatientId,
+    string? PatientName,
+    DateOnly IssueDate,
+    DateOnly ValidUntilDate,
+    string Status,
+    decimal DiscountPercentApplied,
+    bool CreditEnabledApplied,
+    int CreditDaysApplied,
+    decimal CreditLimitApplied,
+    decimal Subtotal,
+    decimal DiscountAmount,
+    decimal TaxAmount,
+    decimal Total,
+    string? Notes,
+    DateTime CreatedAtUtc,
+    DateTime? UpdatedAtUtc,
+    IReadOnlyCollection<QuotationItemResponse> Items);

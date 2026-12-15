@@ -1,0 +1,565 @@
+<section class="commercial-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Ventas</span>
+
+      <h2>Condiciones comerciales</h2>
+
+      <p>
+        Configura descuentos y condiciones de
+        crédito por óptica o cliente.
+      </p>
+    </div>
+
+    @if (canManage()) {
+      <button
+        type="button"
+        class="primary-button"
+        [disabled]="
+          availableCustomers().length === 0
+        "
+        (click)="openCreateModal()"
+      >
+        + Nueva condición
+      </button>
+    }
+  </header>
+
+  @if (successMessage()) {
+    <div class="success-message">
+      <strong>Operación completada</strong>
+      <span>{{ successMessage() }}</span>
+    </div>
+  }
+
+  <section class="commercial-card">
+    <div class="card-header">
+      <div>
+        <h3>Condiciones registradas</h3>
+
+        @if (!loading()) {
+          <span>
+            {{ conditions().length }}
+            configuradas
+          </span>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="refresh-button"
+        (click)="loadConditions()"
+      >
+        Actualizar
+      </button>
+    </div>
+
+    <div class="commercial-toolbar">
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+
+        <input
+          type="search"
+          placeholder="Buscar por óptica, código o notas..."
+          [value]="searchTerm()"
+          (input)="updateSearch($event)"
+        />
+
+        @if (searchTerm()) {
+          <button
+            type="button"
+            class="clear-search"
+            (click)="searchTerm.set('')"
+          >
+            ×
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="state">
+        <div class="spinner"></div>
+        <p>Cargando condiciones...</p>
+      </div>
+    } @else if (error()) {
+      <div class="state error-state">
+        <strong>Error al cargar</strong>
+        <p>{{ error() }}</p>
+      </div>
+    } @else if (
+      filteredConditions().length === 0
+    ) {
+      <div class="state">
+        <strong>
+          No hay condiciones para mostrar
+        </strong>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Óptica / cliente</th>
+              <th>Descuento</th>
+              <th>Crédito</th>
+              <th>Días</th>
+              <th>Límite</th>
+              <th>Estado</th>
+              <th class="actions-column">
+                Acciones
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (
+              condition of filteredConditions();
+              track condition.id
+            ) {
+              <tr>
+                <td>
+                  <span class="code-badge">
+                    {{
+                      condition.opticalCustomerCode
+                    }}
+                  </span>
+
+                  <strong>
+                    {{
+                      condition.opticalCustomerTradeName
+                    }}
+                  </strong>
+                </td>
+
+                <td>
+                  {{
+                    condition.discountPercent
+                  }}%
+                </td>
+
+                <td>
+                  {{
+                    condition.creditEnabled
+                      ? 'Sí'
+                      : 'No'
+                  }}
+                </td>
+
+                <td>
+                  {{
+                    condition.creditEnabled
+                      ? condition.creditDays
+                      : '—'
+                  }}
+                </td>
+
+                <td>
+                  @if (condition.creditEnabled) {
+                    {{
+                      condition.creditLimit
+                        .toLocaleString(
+                          'es-MX',
+                          {
+                            style: 'currency',
+                            currency: 'MXN',
+                          }
+                        )
+                    }}
+                  } @else {
+                    —
+                  }
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="condition.isActive"
+                    [class.inactive]="!condition.isActive"
+                  >
+                    {{
+                      condition.isActive
+                        ? 'Activa'
+                        : 'Inactiva'
+                    }}
+                  </span>
+                </td>
+
+                <td class="actions-column">
+                  @if (canManage()) {
+                    <button
+                      type="button"
+                      class="action-button"
+                      (click)="openEditModal(condition)"
+                    >
+                      Editar
+                    </button>
+
+                    <button
+                      type="button"
+                      class="action-button"
+                      [class.danger-action]="condition.isActive"
+                      [class.success-action]="!condition.isActive"
+                      (click)="openStatusModal(condition)"
+                    >
+                      {{
+                        condition.isActive
+                          ? 'Desactivar'
+                          : 'Activar'
+                      }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if (createModalOpen()) {
+  <div
+    class="modal-backdrop"
+    (click)="closeCreateModal()"
+  >
+    <section
+      class="modal-card"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">Ventas</span>
+          <h2>Nueva condición comercial</h2>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          (click)="closeCreateModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <form
+        class="commercial-form"
+        [formGroup]="createForm"
+        (ngSubmit)="createCondition()"
+      >
+        @if (createError()) {
+          <div class="form-error">
+            {{ createError() }}
+          </div>
+        }
+
+        <label class="form-field">
+          <span>Óptica / cliente *</span>
+
+          <select
+            formControlName="opticalCustomerId"
+          >
+            <option value="">
+              Selecciona una óptica
+            </option>
+
+            @for (
+              customer of availableCustomers();
+              track customer.id
+            ) {
+              <option [value]="customer.id">
+                {{ customer.code }} —
+                {{ customer.tradeName }}
+              </option>
+            }
+          </select>
+        </label>
+
+        <label class="form-field">
+          <span>Descuento (%)</span>
+
+          <input
+            type="number"
+            min="0"
+            max="100"
+            step="0.01"
+            formControlName="discountPercent"
+          />
+        </label>
+
+        <label class="checkbox-field">
+          <input
+            type="checkbox"
+            formControlName="creditEnabled"
+          />
+
+          <span>Habilitar crédito</span>
+        </label>
+
+        @if (
+          createForm.controls.creditEnabled.value
+        ) {
+          <div class="form-grid">
+            <label class="form-field">
+              <span>Días de crédito *</span>
+
+              <input
+                type="number"
+                min="1"
+                max="365"
+                formControlName="creditDays"
+              />
+            </label>
+
+            <label class="form-field">
+              <span>Límite de crédito *</span>
+
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                formControlName="creditLimit"
+              />
+            </label>
+          </div>
+        }
+
+        <label class="form-field">
+          <span>Notas</span>
+
+          <textarea
+            rows="4"
+            formControlName="notes"
+          ></textarea>
+        </label>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            (click)="closeCreateModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="creating()"
+          >
+            {{
+              creating()
+                ? 'Creando...'
+                : 'Crear condición'
+            }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (
+  editModalOpen() &&
+  selectedCondition();
+  as condition
+) {
+  <div
+    class="modal-backdrop"
+    (click)="closeEditModal()"
+  >
+    <section
+      class="modal-card"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">Ventas</span>
+          <h2>Editar condiciones</h2>
+          <p>
+            {{
+              condition.opticalCustomerTradeName
+            }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="close-button"
+          (click)="closeEditModal()"
+        >
+          ×
+        </button>
+      </header>
+
+      <form
+        class="commercial-form"
+        [formGroup]="editForm"
+        (ngSubmit)="updateCondition()"
+      >
+        @if (editError()) {
+          <div class="form-error">
+            {{ editError() }}
+          </div>
+        }
+
+        <label class="form-field">
+          <span>Descuento (%)</span>
+
+          <input
+            type="number"
+            min="0"
+            max="100"
+            step="0.01"
+            formControlName="discountPercent"
+          />
+        </label>
+
+        <label class="checkbox-field">
+          <input
+            type="checkbox"
+            formControlName="creditEnabled"
+          />
+
+          <span>Habilitar crédito</span>
+        </label>
+
+        @if (
+          editForm.controls.creditEnabled.value
+        ) {
+          <div class="form-grid">
+            <label class="form-field">
+              <span>Días de crédito *</span>
+
+              <input
+                type="number"
+                min="1"
+                max="365"
+                formControlName="creditDays"
+              />
+            </label>
+
+            <label class="form-field">
+              <span>Límite de crédito *</span>
+
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                formControlName="creditLimit"
+              />
+            </label>
+          </div>
+        }
+
+        <label class="form-field">
+          <span>Notas</span>
+
+          <textarea
+            rows="4"
+            formControlName="notes"
+          ></textarea>
+        </label>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            (click)="closeEditModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="editing()"
+          >
+            {{
+              editing()
+                ? 'Guardando...'
+                : 'Guardar cambios'
+            }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (
+  statusModalOpen() &&
+  statusCondition();
+  as condition
+) {
+  <div
+    class="modal-backdrop"
+    (click)="closeStatusModal()"
+  >
+    <section
+      class="modal-card confirm-modal"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="modal-header">
+        <div>
+          <span class="eyebrow">Ventas</span>
+
+          <h2>
+            {{
+              condition.isActive
+                ? 'Desactivar condiciones'
+                : 'Activar condiciones'
+            }}
+          </h2>
+        </div>
+      </header>
+
+      <div class="confirm-content">
+        @if (statusError()) {
+          <div class="form-error">
+            {{ statusError() }}
+          </div>
+        }
+
+        <h3>
+          {{
+            condition.opticalCustomerTradeName
+          }}
+        </h3>
+
+        <p>
+          {{
+            condition.isActive
+              ? 'Estas condiciones dejarán de aplicarse a nuevas operaciones.'
+              : 'Estas condiciones volverán a estar disponibles.'
+          }}
+        </p>
+
+        <footer class="modal-actions">
+          <button
+            type="button"
+            class="cancel-button"
+            (click)="closeStatusModal()"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="button"
+            class="status-confirm-button"
+            [class.danger]="condition.isActive"
+            [class.success]="!condition.isActive"
+            (click)="updateStatus()"
+          >
+            {{
+              condition.isActive
+                ? 'Sí, desactivar'
+                : 'Sí, activar'
+            }}
+          </button>
+        </footer>
+      </div>
+    </section>
+  </div>
+}

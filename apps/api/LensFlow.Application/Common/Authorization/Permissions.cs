@@ -49,6 +49,21 @@ public static class Permissions
         public const string Manage = "Patients.Manage";
     }
 
+    public static class CommercialConditions
+    {
+    public const string View =
+        "CommercialConditions.View";
+
+    public const string Manage =
+        "CommercialConditions.Manage";
+    }
+
+    public static class Quotations
+{
+    public const string View = "Quotations.View";
+    public const string Manage = "Quotations.Manage";
+}
+
     public static IReadOnlyCollection<string> All { get; } =
         new[]
         {
@@ -72,6 +87,12 @@ public static class Permissions
             Customers.Manage,
 
             Patients.View,
-            Patients.Manage
+            Patients.Manage,
+
+            CommercialConditions.View,
+            CommercialConditions.Manage,
+
+            Quotations.View,
+            Quotations.Manage,
         };
 }

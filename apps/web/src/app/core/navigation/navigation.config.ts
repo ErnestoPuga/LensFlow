@@ -85,12 +85,17 @@ export const navigationModules: readonly NavigationModule[] = [
         enabled: true,
       },
 
+      {
+        id: 'commercial-terms',
+        label: 'Condiciones comerciales',
+        route: '/ventas/condiciones-comerciales',
+        requiredPermission:
+          AppPermissions.commercialConditions.view,
+        enabled: true,
+      },
+
       ...disabledItems([
         ['history', 'Historial'],
-        [
-          'commercial-terms',
-          'Condiciones comerciales',
-        ],
       ]),
     ],
   },

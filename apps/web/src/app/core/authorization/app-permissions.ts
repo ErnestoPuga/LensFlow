@@ -31,5 +31,10 @@ export const AppPermissions = {
     manage: 'Patients.Manage',
   },
 
+  commercialConditions: {
+  view: 'CommercialConditions.View',
+  manage: 'CommercialConditions.Manage',
+  },
+
 } as const;
 

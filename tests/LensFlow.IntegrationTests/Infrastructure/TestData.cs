@@ -76,4 +76,26 @@ internal static class TestData
             CreatedAtUtc = DateTime.UtcNow
         };
     }
+
+    public static CommercialCondition CreateCommercialCondition(
+        Guid opticalCustomerId,
+        bool isActive = true,
+        decimal discountPercent = 10m,
+        bool creditEnabled = true,
+        int creditDays = 30,
+        decimal creditLimit = 50000m)
+    {
+        return new CommercialCondition
+        {
+            Id = Guid.NewGuid(),
+            OpticalCustomerId = opticalCustomerId,
+            DiscountPercent = discountPercent,
+            CreditEnabled = creditEnabled,
+            CreditDays = creditEnabled ? creditDays : 0,
+            CreditLimit = creditEnabled ? creditLimit : 0m,
+            Notes = "Condiciones comerciales de prueba",
+            IsActive = isActive,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+    }
 }
