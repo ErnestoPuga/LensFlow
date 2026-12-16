@@ -129,6 +129,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'ventas/cotizaciones',
+        loadComponent: () =>
+          import(
+            './features/sales/quotations/pages/quotations-page/quotations-page.component'
+          ).then(
+            (m) => m.QuotationsPageComponent,
+          ),
+      },
+      {
         path: 'ventas/clientes',
         title: 'Ópticas / clientes | LensFlow',
         data: {

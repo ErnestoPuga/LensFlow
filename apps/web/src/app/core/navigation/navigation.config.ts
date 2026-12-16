@@ -61,8 +61,16 @@ export const navigationModules: readonly NavigationModule[] = [
     icon: 'sales',
     routePrefix: '/ventas',
     items: [
+      {
+        id: 'quotes',
+        label: 'Cotizaciones',
+        route: '/ventas/cotizaciones',
+        requiredPermission:
+          AppPermissions.quotations.view,
+        enabled: true,
+      },
+
       ...disabledItems([
-        ['quotes', 'Cotizaciones'],
         ['orders', 'Pedidos'],
         ['capture', 'Capturar venta'],
       ]),

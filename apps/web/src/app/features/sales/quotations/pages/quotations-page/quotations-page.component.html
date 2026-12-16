@@ -1,0 +1,861 @@
+<section class="quotations-page">
+  <header class="page-header">
+    <div>
+      <h1>Cotizaciones</h1>
+
+      <p>
+        Consulta y administra las cotizaciones
+        comerciales de las ópticas.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="primary-button"
+      (click)="openCreateModal()">
+      + Nueva cotización
+    </button>
+  </header>
+
+  @if (successMessage()) {
+    <div class="page-success">
+      {{ successMessage() }}
+    </div>
+  }
+
+  <section class="quotations-card">
+    <div class="quotations-toolbar">
+      <div class="search-box">
+        <input
+          type="search"
+          placeholder="Buscar por folio, óptica, paciente o estado..."
+          [value]="searchTerm()"
+          (input)="updateSearch($event)"
+        />
+
+        @if (searchTerm()) {
+          <button
+            type="button"
+            class="clear-search"
+            title="Limpiar búsqueda"
+            (click)="clearSearch()">
+            ×
+          </button>
+        }
+      </div>
+
+      <span class="result-count">
+        {{ filteredQuotations().length }}
+        cotización(es)
+      </span>
+    </div>
+
+    @if (loading()) {
+      <div class="state-message">
+        Cargando cotizaciones...
+      </div>
+    }
+
+    @if (errorMessage()) {
+      <div class="state-message error">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    @if (
+      !loading() &&
+      !errorMessage() &&
+      quotations().length === 0
+    ) {
+      <div class="state-message">
+        Todavía no existen cotizaciones.
+      </div>
+    }
+
+    @if (
+      !loading() &&
+      quotations().length > 0 &&
+      filteredQuotations().length === 0
+    ) {
+      <div class="state-message">
+        No se encontraron cotizaciones
+        con ese criterio.
+      </div>
+    }
+
+    @if (
+      !loading() &&
+      filteredQuotations().length > 0
+    ) {
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Folio</th>
+              <th>Óptica / cliente</th>
+              <th>Paciente</th>
+              <th>Fecha</th>
+              <th>Vigencia</th>
+              <th>Estado</th>
+              <th>Total</th>
+              <th></th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (
+              quotation
+              of filteredQuotations();
+              track quotation.id
+            ) {
+              <tr>
+                <td>
+                  <strong class="folio">
+                    {{ quotation.folio }}
+                  </strong>
+                </td>
+
+                <td>
+                  <span class="code-badge">
+                    {{
+                      quotation
+                        .opticalCustomerCode
+                    }}
+                  </span>
+
+                  <strong>
+                    {{
+                      quotation
+                        .opticalCustomerTradeName
+                    }}
+                  </strong>
+                </td>
+
+                <td>
+                  {{
+                    quotation.patientName
+                      || 'Sin paciente'
+                  }}
+                </td>
+
+                <td>
+                  {{
+                    formatDate(
+                      quotation.issueDate
+                    )
+                  }}
+                </td>
+
+                <td>
+                  {{
+                    formatDate(
+                      quotation.validUntilDate
+                    )
+                  }}
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [ngClass]="
+                      statusClass(
+                        quotation.status
+                      )
+                    ">
+                    {{
+                      statusLabel(
+                        quotation.status
+                      )
+                    }}
+                  </span>
+                </td>
+
+                <td>
+                  <strong class="total">
+                    {{
+                      formatCurrency(
+                        quotation.total
+                      )
+                    }}
+                  </strong>
+                </td>
+
+                <td>
+                  <button
+                    type="button"
+                    class="secondary-button"
+                    (click)="openDetail(quotation)">
+                    Ver
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if (showCreateModal()) {
+  <div
+    class="modal-backdrop"
+    (click)="closeCreateModal()">
+
+    <section
+      class="quotation-modal"
+      (click)="$event.stopPropagation()">
+
+      <header class="modal-header">
+        <div>
+          <h2>
+            {{
+              isEditing()
+                ? 'Editar cotización'
+                : 'Nueva cotización'
+            }}
+          </h2>
+
+          <p>
+            {{
+              isEditing()
+                ? 'Modifica los datos y conceptos de la cotización.'
+                : 'Captura los datos comerciales y conceptos de la cotización.'
+            }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="modal-close"
+          (click)="closeCreateModal()">
+          ×
+        </button>
+      </header>
+
+      <div class="modal-body">
+        @if (formError()) {
+          <div class="form-alert error">
+            {{ formError() }}
+          </div>
+        }
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>
+              Óptica / cliente *
+            </span>
+
+            <select
+              [(ngModel)]="form.opticalCustomerId"
+              (ngModelChange)="onCustomerChange()">
+
+              <option value="">
+                Selecciona una óptica
+              </option>
+
+              @for (
+                customer
+                of availableCustomers();
+                track customer.id
+              ) {
+                <option
+                  [value]="customer.id">
+                  {{ customer.code }}
+                  —
+                  {{ customer.tradeName }}
+                </option>
+              }
+            </select>
+          </label>
+
+          <label class="form-field">
+            <span>
+              Paciente
+            </span>
+
+            <select
+              [(ngModel)]="form.patientId"
+              [disabled]="!form.opticalCustomerId">
+
+              <option value="">
+                Sin paciente
+              </option>
+
+              @for (
+                patient
+                of availablePatients();
+                track patient.id
+              ) {
+                <option
+                  [value]="patient.id">
+                  {{ patientName(patient) }}
+                </option>
+              }
+            </select>
+          </label>
+
+          <label class="form-field">
+            <span>
+              Fecha *
+            </span>
+
+            <input
+              type="date"
+              [(ngModel)]="form.issueDate"
+            />
+          </label>
+
+          <label class="form-field">
+            <span>
+              Vigencia *
+            </span>
+
+            <input
+              type="date"
+              [(ngModel)]="form.validUntilDate"
+            />
+          </label>
+        </div>
+
+        @if (
+          form.opticalCustomerId &&
+          hasCommercialPreview()
+        ) {
+          <section class="commercial-summary">
+            <div>
+              <span>
+                Descuento
+              </span>
+
+              <strong>
+                {{
+                  effectiveDiscountPercent()
+                }}%
+              </strong>
+            </div>
+
+            <div>
+              <span>
+                Crédito
+              </span>
+
+              <strong>
+                {{
+                  effectiveCreditEnabled()
+                    ? 'Sí'
+                    : 'No'
+                }}
+              </strong>
+            </div>
+
+            <div>
+              <span>
+                Días
+              </span>
+
+              <strong>
+                {{
+                  effectiveCreditEnabled()
+                    ? effectiveCreditDays()
+                    : '—'
+                }}
+              </strong>
+            </div>
+
+            <div>
+              <span>
+                Límite
+              </span>
+
+              <strong>
+                {{
+                  effectiveCreditEnabled()
+                    ? formatCurrency(
+                        effectiveCreditLimit()
+                      )
+                    : '—'
+                }}
+              </strong>
+            </div>
+          </section>
+        } @else if (
+          form.opticalCustomerId
+        ) {
+          <div class="commercial-warning">
+            Esta óptica no tiene una condición
+            comercial activa. La cotización
+            se generará sin descuento ni crédito.
+          </div>
+        }
+
+        <section class="items-section">
+          <div class="items-heading">
+            <div>
+              <h3>Conceptos</h3>
+
+              <p>
+                Captura temporalmente los
+                conceptos de forma manual.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              class="secondary-button"
+              (click)="addItem()">
+              + Agregar concepto
+            </button>
+          </div>
+
+          <div class="items-table-wrapper">
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Descripción *</th>
+                  <th>Cantidad *</th>
+                  <th>Precio *</th>
+                  <th>IVA %</th>
+                  <th>Importe</th>
+                  <th></th>
+                </tr>
+              </thead>
+
+              <tbody>
+                @for (
+                  item of items;
+                  track $index;
+                  let i = $index
+                ) {
+                  <tr>
+                    <td>
+                      <input
+                        type="text"
+                        placeholder="Opcional"
+                        [(ngModel)]="item.itemCode"
+                      />
+                    </td>
+
+                    <td>
+                      <input
+                        type="text"
+                        placeholder="Descripción"
+                        [(ngModel)]="item.description"
+                      />
+                    </td>
+
+                    <td>
+                      <input
+                        type="number"
+                        min="0.0001"
+                        step="1"
+                        [(ngModel)]="item.quantity"
+                      />
+                    </td>
+
+                    <td>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        [(ngModel)]="item.unitPrice"
+                      />
+                    </td>
+
+                    <td>
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="0.01"
+                        [(ngModel)]="item.taxRate"
+                      />
+                    </td>
+
+                    <td class="item-total">
+                      {{
+                        formatCurrency(
+                          item.quantity *
+                          item.unitPrice
+                        )
+                      }}
+                    </td>
+
+                    <td>
+                      <button
+                        type="button"
+                        class="remove-item"
+                        [disabled]="items.length === 1"
+                        (click)="removeItem(i)">
+                        ×
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="quotation-bottom">
+          <label class="form-field notes-field">
+            <span>
+              Notas
+            </span>
+
+            <textarea
+              rows="5"
+              maxlength="1000"
+              placeholder="Observaciones de la cotización..."
+              [(ngModel)]="form.notes">
+            </textarea>
+          </label>
+
+          <section class="totals-card">
+            <div>
+              <span>Subtotal</span>
+
+              <strong>
+                {{
+                  formatCurrency(
+                    previewSubtotal()
+                  )
+                }}
+              </strong>
+            </div>
+
+            <div>
+              <span>
+                Descuento
+                {{
+                  effectiveDiscountPercent()
+                }}%
+              </span>
+
+              <strong>
+                -
+                {{
+                  formatCurrency(
+                    previewDiscount()
+                  )
+                }}
+              </strong>
+            </div>
+
+            <div>
+              <span>IVA</span>
+
+              <strong>
+                {{
+                  formatCurrency(
+                    previewTax()
+                  )
+                }}
+              </strong>
+            </div>
+
+            <div class="grand-total">
+              <span>TOTAL</span>
+
+              <strong>
+                {{
+                  formatCurrency(
+                    previewTotal()
+                  )
+                }}
+              </strong>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <footer class="modal-footer">
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="saving()"
+          (click)="closeCreateModal()">
+          Cancelar
+        </button>
+
+        <button
+          type="button"
+          class="primary-button"
+          [disabled]="saving()"
+          (click)="saveQuotation()">
+
+          @if (saving()) {
+            Guardando...
+          } @else if (isEditing()) {
+            Guardar cambios
+          } @else {
+            Guardar borrador
+          }
+        </button>
+      </footer>
+    </section>
+  </div>
+}
+
+@if (selectedQuotation(); as quotation) {
+  <div
+    class="modal-backdrop"
+    (click)="closeDetail()">
+    <section
+      class="quotation-modal detail-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="quotation-detail-title"
+      (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div>
+          <span class="detail-eyebrow">
+            {{ quotation.folio }}
+          </span>
+
+          <h2 id="quotation-detail-title">
+            Detalle de cotización
+          </h2>
+
+          <p>
+            {{ quotation.opticalCustomerTradeName }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Cerrar detalle"
+          [disabled]="sendingQuotation()"
+          (click)="closeDetail()">
+          ×
+        </button>
+      </header>
+
+      <div class="modal-body">
+        @if (detailError()) {
+          <div class="form-alert error">
+            {{ detailError() }}
+          </div>
+        }
+
+        <section class="detail-grid">
+          <div class="detail-field">
+            <span>Óptica / cliente</span>
+            <strong>
+              {{ quotation.opticalCustomerCode }} —
+              {{ quotation.opticalCustomerTradeName }}
+            </strong>
+          </div>
+
+          <div class="detail-field">
+            <span>Paciente</span>
+            <strong>
+              {{ quotation.patientName || 'Sin paciente' }}
+            </strong>
+          </div>
+
+          <div class="detail-field">
+            <span>Fecha</span>
+            <strong>
+              {{ formatDate(quotation.issueDate) }}
+            </strong>
+          </div>
+
+          <div class="detail-field">
+            <span>Vigencia</span>
+            <strong>
+              {{ formatDate(quotation.validUntilDate) }}
+            </strong>
+          </div>
+
+          <div class="detail-field">
+            <span>Estado</span>
+            <strong>
+              {{ statusLabel(quotation.status) }}
+            </strong>
+          </div>
+        </section>
+
+        <section class="commercial-summary">
+          <div>
+            <span>Descuento</span>
+            <strong>
+              {{ quotation.discountPercentApplied }}%
+            </strong>
+          </div>
+
+          <div>
+            <span>Crédito</span>
+            <strong>
+              {{ quotation.creditEnabledApplied ? 'Sí' : 'No' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Días</span>
+            <strong>
+              {{ quotation.creditEnabledApplied ? quotation.creditDaysApplied : '—' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Límite</span>
+            <strong>
+              {{
+                quotation.creditEnabledApplied
+                  ? formatCurrency(quotation.creditLimitApplied)
+                  : '—'
+              }}
+            </strong>
+          </div>
+        </section>
+
+        <section class="detail-items-section">
+          <h3>Conceptos</h3>
+
+          <div class="items-table-wrapper">
+            <table class="items-table detail-items-table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Descripción</th>
+                  <th>Cantidad</th>
+                  <th>Precio</th>
+                  <th>IVA</th>
+                  <th>Importe</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                @for (item of quotation.items; track item.id) {
+                  <tr>
+                    <td>{{ item.itemCode || '—' }}</td>
+                    <td>{{ item.description }}</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ formatCurrency(item.unitPrice) }}</td>
+                    <td>{{ item.taxRate }}%</td>
+                    <td>{{ formatCurrency(item.total) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        @if (quotation.notes) {
+          <section class="detail-notes">
+            <h3>Notas</h3>
+            <p>{{ quotation.notes }}</p>
+          </section>
+        }
+
+        <section class="totals-card detail-totals">
+          <div>
+            <span>Subtotal</span>
+            <strong>{{ formatCurrency(quotation.subtotal) }}</strong>
+          </div>
+
+          <div>
+            <span>Descuento</span>
+            <strong>- {{ formatCurrency(quotation.discountAmount) }}</strong>
+          </div>
+
+          <div>
+            <span>IVA</span>
+            <strong>{{ formatCurrency(quotation.taxAmount) }}</strong>
+          </div>
+
+          <div class="grand-total">
+            <span>TOTAL</span>
+            <strong>{{ formatCurrency(quotation.total) }}</strong>
+          </div>
+        </section>
+      </div>
+
+      <footer class="modal-footer">
+  <button
+    type="button"
+    class="secondary-button"
+    [disabled]="statusUpdating()"
+    (click)="closeDetail()">
+    Cerrar
+  </button>
+
+  @if (
+    quotation.status === 'Draft'
+  ) {
+    <button
+      type="button"
+      class="secondary-button"
+      [disabled]="statusUpdating()"
+      (click)="openEditModal(quotation)">
+      Editar
+    </button>
+
+    <button
+      type="button"
+      class="danger-button"
+      [disabled]="statusUpdating()"
+      (click)="cancelQuotation()">
+      Cancelar cotización
+    </button>
+
+    <button
+      type="button"
+      class="primary-button"
+      [disabled]="statusUpdating()"
+      (click)="sendQuotation()">
+
+      @if (statusUpdating()) {
+        Procesando...
+      } @else {
+        Enviar cotización
+      }
+    </button>
+  }
+
+  @if (
+    quotation.status === 'Sent'
+  ) {
+    <button
+      type="button"
+      class="danger-button"
+      [disabled]="statusUpdating()"
+      (click)="cancelQuotation()">
+      Cancelar
+    </button>
+
+    <button
+      type="button"
+      class="reject-button"
+      [disabled]="statusUpdating()"
+      (click)="rejectQuotation()">
+      Rechazar
+    </button>
+
+    <button
+      type="button"
+      class="success-button"
+      [disabled]="statusUpdating()"
+      (click)="acceptQuotation()">
+      Aceptar cotización
+    </button>
+  }
+
+  @if (
+    quotation.status === 'Accepted'
+  ) {
+    <button
+      type="button"
+      class="danger-button"
+      [disabled]="statusUpdating()"
+      (click)="cancelQuotation()">
+      Cancelar cotización
+    </button>
+  }
+</footer>
+    </section>
+  </div>
+}
