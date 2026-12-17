@@ -64,6 +64,9 @@ public sealed class LensFlowDbContext
     public DbSet<QuotationItem> QuotationItems =>
     Set<QuotationItem>();
 
+    public DbSet<SalesCatalogItem> SalesCatalogItems
+    => Set<SalesCatalogItem>();
+
     public DbSet<CommercialCondition>
     CommercialConditions =>
         Set<CommercialCondition>();

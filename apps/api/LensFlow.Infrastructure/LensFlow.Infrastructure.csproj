@@ -21,6 +21,11 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+  <EmbeddedResource
+    Include="Persistence\SeedData\lens-art-sales-catalog.json" />
+</ItemGroup>
+
 <ItemGroup>
   <FrameworkReference Include="Microsoft.AspNetCore.App" />
 </ItemGroup>

@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using LensFlow.Application.Common.Authorization;
+using LensFlow.Infrastructure.Persistence;
+using LensFlow.Infrastructure.Persistence.SeedData;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +15,11 @@ public static class IdentitySeeder
         IConfiguration configuration)
     {
         using var scope = serviceProvider.CreateScope();
+
+        var dbContext =
+            scope.ServiceProvider.GetRequiredService<LensFlowDbContext>();
+
+        await SalesCatalogSeeder.SeedAsync(dbContext);
 
         var userManager =
             scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();

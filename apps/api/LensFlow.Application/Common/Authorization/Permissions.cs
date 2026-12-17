@@ -94,5 +94,18 @@ public static class Permissions
 
             Quotations.View,
             Quotations.Manage,
+
+            SalesCatalog.View,
+            SalesCatalog.Manage,
         };
+
+
+        public static class SalesCatalog
+{
+    public const string View =
+        "SalesCatalog.View";
+
+    public const string Manage =
+        "SalesCatalog.Manage";
+}
 }
