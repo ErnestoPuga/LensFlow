@@ -219,9 +219,27 @@ public sealed class QuotationsController : ControllerBase
                 DateTime.UtcNow
         };
 
-        AddItems(
-            quotation,
-            request.Items);
+        try
+        {
+            await AddItemsAsync(
+                quotation,
+                request.Items,
+                cancellationToken);
+        }
+        catch (InvalidOperationException ex)
+            when (
+                ex.Message ==
+                "CATALOG_ITEM_NOT_FOUND")
+        {
+            return BadRequest(new
+            {
+                code =
+                    "CATALOG_ITEM_NOT_FOUND",
+
+                message =
+                    "The selected catalog item does not exist or is inactive."
+            });
+        }
 
         QuotationCalculator.Recalculate(
             quotation);
@@ -437,9 +455,30 @@ public sealed class QuotationsController : ControllerBase
             // Como Items NO fue Include(),
             // la colección está limpia.
             //
-            AddItems(
-                quotation,
-                request.Items);
+            try
+            {
+                await AddItemsAsync(
+                    quotation,
+                    request.Items,
+                    cancellationToken);
+            }
+            catch (InvalidOperationException ex)
+                when (
+                    ex.Message ==
+                    "CATALOG_ITEM_NOT_FOUND")
+            {
+                await transaction.RollbackAsync(
+                    cancellationToken);
+
+                return BadRequest(new
+                {
+                    code =
+                        "CATALOG_ITEM_NOT_FOUND",
+
+                    message =
+                        "The selected catalog item does not exist or is inactive."
+                });
+            }
 
             // IMPORTANTE:
             // son conceptos nuevos y deben insertarse.
@@ -605,12 +644,65 @@ public sealed class QuotationsController : ControllerBase
                 cancellationToken);
     }
 
-    private static void AddItems(
+    private async Task AddItemsAsync(
         Quotation quotation,
-        IEnumerable<QuotationItemRequest> items)
+        IEnumerable<QuotationItemRequest> requests,
+        CancellationToken cancellationToken)
     {
-        foreach (var requestItem in items)
+        foreach (var request in requests)
         {
+            if (request.ProductId.HasValue)
+            {
+                var catalogItem =
+                    await _dbContext
+                        .SalesCatalogItems
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(
+                            item =>
+                                item.Id ==
+                                    request.ProductId.Value &&
+                                item.IsActive,
+                            cancellationToken);
+
+                if (catalogItem is null)
+                {
+                    throw new InvalidOperationException(
+                        "CATALOG_ITEM_NOT_FOUND");
+                }
+
+                quotation.Items.Add(
+                    new QuotationItem
+                    {
+                        Id = Guid.NewGuid(),
+
+                        QuotationId =
+                            quotation.Id,
+
+                        ProductId =
+                            catalogItem.Id,
+
+                        ItemCode =
+                            $"CAT-{catalogItem.SourceCatalogId:D4}",
+
+                        Description =
+                            BuildCatalogDescription(
+                                catalogItem),
+
+                        Quantity =
+                            request.Quantity,
+
+                        UnitPrice =
+                            catalogItem
+                                .SalePriceBeforeTax,
+
+                        TaxRate =
+                            catalogItem
+                                .TaxRatePercent
+                    });
+
+                continue;
+            }
+
             quotation.Items.Add(
                 new QuotationItem
                 {
@@ -619,22 +711,23 @@ public sealed class QuotationsController : ControllerBase
                     QuotationId =
                         quotation.Id,
 
-                    ItemCode =
-                        Clean(
-                            requestItem.ItemCode),
+                    ProductId = null,
 
-                    Description =
-                        requestItem.Description
+                    ItemCode =
+                        request.ItemCode?
                             .Trim(),
 
+                    Description =
+                        request.Description.Trim(),
+
                     Quantity =
-                        requestItem.Quantity,
+                        request.Quantity,
 
                     UnitPrice =
-                        requestItem.UnitPrice,
+                        request.UnitPrice,
 
                     TaxRate =
-                        requestItem.TaxRate
+                        request.TaxRate
                 });
         }
     }
@@ -673,25 +766,15 @@ public sealed class QuotationsController : ControllerBase
 
         foreach (var item in items)
         {
-            if (
-                string.IsNullOrWhiteSpace(
-                    item.Description))
+            if (item.Quantity <= 0m)
             {
                 return new
                 {
                     code =
-                        "ITEM_DESCRIPTION_REQUIRED"
-                };
-            }
+                        "INVALID_ITEM_QUANTITY",
 
-            if (
-                item.Description.Trim()
-                    .Length > 300)
-            {
-                return new
-                {
-                    code =
-                        "ITEM_DESCRIPTION_TOO_LONG"
+                    message =
+                        "Item quantity must be greater than zero."
                 };
             }
 
@@ -706,33 +789,58 @@ public sealed class QuotationsController : ControllerBase
                 };
             }
 
-            if (item.Quantity <= 0m)
+            if (!item.ProductId.HasValue)
             {
-                return new
+                if (
+                    string.IsNullOrWhiteSpace(
+                        item.Description))
                 {
-                    code =
-                        "INVALID_ITEM_QUANTITY"
-                };
-            }
+                    return new
+                    {
+                        code =
+                            "ITEM_DESCRIPTION_REQUIRED",
 
-            if (item.UnitPrice < 0m)
-            {
-                return new
-                {
-                    code =
-                        "INVALID_ITEM_PRICE"
-                };
-            }
+                        message =
+                            "Description is required for manual items."
+                    };
+                }
 
-            if (
-                item.TaxRate < 0m ||
-                item.TaxRate > 100m)
-            {
-                return new
+                if (
+                    item.Description.Trim()
+                        .Length > 300)
                 {
-                    code =
-                        "INVALID_TAX_RATE"
-                };
+                    return new
+                    {
+                        code =
+                            "ITEM_DESCRIPTION_TOO_LONG"
+                    };
+                }
+
+                if (item.UnitPrice < 0m)
+                {
+                    return new
+                    {
+                        code =
+                            "INVALID_ITEM_PRICE",
+
+                        message =
+                            "Unit price cannot be negative."
+                    };
+                }
+
+                if (
+                    item.TaxRate < 0m ||
+                    item.TaxRate > 100m)
+                {
+                    return new
+                    {
+                        code =
+                            "INVALID_ITEM_TAX_RATE",
+
+                        message =
+                            "Tax rate must be between 0 and 100."
+                    };
+                }
             }
         }
 
@@ -788,6 +896,46 @@ public sealed class QuotationsController : ControllerBase
                 .ToString("N")[..6]
                 .ToUpperInvariant();
     }
+
+    private static string BuildCatalogDescription(
+    SalesCatalogItem item)
+{
+    if (
+        item.Type.Equals(
+            "Servicio",
+            StringComparison.OrdinalIgnoreCase))
+    {
+        return item.Product.Trim();
+    }
+
+    var ignoredValues =
+        new HashSet<string>(
+            StringComparer.OrdinalIgnoreCase)
+        {
+            "N/A",
+            "No aplica"
+        };
+
+    var values =
+        new[]
+        {
+            item.LensType,
+            item.Material,
+            item.BrandLine,
+            item.SubBrand,
+            item.Product,
+            item.Treatment
+        }
+        .Where(value =>
+            !string.IsNullOrWhiteSpace(value) &&
+            !ignoredValues.Contains(value))
+        .Distinct(
+            StringComparer.OrdinalIgnoreCase);
+
+    return string.Join(
+        " | ",
+        values);
+}
 
     private static QuotationResponse ToResponse(
         Quotation quotation)

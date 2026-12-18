@@ -54,6 +54,7 @@ export interface Quotation {
 }
 
 export interface QuotationItemRequest {
+  productId: string | null;
   itemCode: string | null;
   description: string;
   quantity: number;

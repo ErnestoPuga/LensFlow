@@ -18,6 +18,27 @@ public sealed class SalesCatalogController : ControllerBase
         _dbContext = dbContext;
     }
 
+    [HttpGet("services")]
+    public async Task<
+        ActionResult<
+            IReadOnlyList<SalesCatalogItemResponse>>> GetServices(
+        CancellationToken cancellationToken)
+    {
+        var items =
+            await ActiveQuery()
+                .Where(x =>
+                    x.Type == "Servicio")
+                .OrderBy(x =>
+                    x.Product)
+                .ToListAsync(
+                    cancellationToken);
+
+        return Ok(
+            items
+                .Select(ToResponse)
+                .ToList());
+    }
+
     [HttpGet("types")]
     public async Task<ActionResult<IReadOnlyList<string>>> GetTypes(
         CancellationToken cancellationToken)

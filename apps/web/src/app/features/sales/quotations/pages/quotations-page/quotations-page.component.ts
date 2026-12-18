@@ -53,7 +53,18 @@ import {
   QuotationsService,
 } from '../../data-access/quotations.service';
 
+import {
+  SalesCatalogItem,
+  SalesCatalogSelection,
+} from '../../../sales-catalog/models/sales-catalog.models';
+
+import {
+  SalesCatalogService,
+} from '../../../sales-catalog/data-access/sales-catalog.service';
+
+
 interface DraftQuotationItem {
+  productId: string | null;
   itemCode: string;
   description: string;
   quantity: number;
@@ -87,6 +98,9 @@ export class QuotationsPageComponent {
 
   private readonly commercialConditionsService =
     inject(CommercialConditionsService);
+
+private readonly salesCatalogService =
+    inject(SalesCatalogService);
 
   readonly quotations =
     signal<Quotation[]>([]);
@@ -140,6 +154,56 @@ export class QuotationsPageComponent {
   readonly statusUpdating =
     signal(false);
 
+
+  readonly catalogTypes =
+  signal<string[]>([]);
+
+readonly catalogLensTypes =
+  signal<string[]>([]);
+
+readonly catalogMaterials =
+  signal<string[]>([]);
+
+readonly catalogBrandLines =
+  signal<string[]>([]);
+
+readonly catalogSubBrands =
+  signal<string[]>([]);
+
+readonly catalogProducts =
+  signal<string[]>([]);
+
+readonly catalogTreatments =
+  signal<string[]>([]);
+
+readonly resolvedCatalogItem =
+  signal<SalesCatalogItem | null>(null);
+
+readonly catalogLoading =
+  signal(false);
+
+readonly catalogError =
+  signal<string | null>(null);
+
+  readonly additionalServices =
+  signal<SalesCatalogItem[]>([]);
+
+selectedServiceId = '';
+
+serviceQuantity = 1;
+
+catalogQuantity = 1;
+
+catalogSelection: SalesCatalogSelection = {
+  type: '',
+  lensType: '',
+  material: '',
+  brandLine: '',
+  subBrand: '',
+  product: '',
+  treatment: '',
+};
+
   form = {
     opticalCustomerId: '',
     patientId: '',
@@ -181,6 +245,8 @@ export class QuotationsPageComponent {
   constructor() {
     this.loadQuotations();
     this.loadReferenceData();
+    this.loadCatalogTypes();
+    this.loadAdditionalServices();
   }
 
   loadQuotations(): void {
@@ -265,9 +331,7 @@ export class QuotationsPageComponent {
       notes: '',
     };
 
-    this.items = [
-      this.createEmptyItem(),
-    ];
+    this.items = [];
 
     this.formError.set(null);
     this.successMessage.set(null);
@@ -322,22 +386,25 @@ export class QuotationsPageComponent {
     };
 
     this.items =
-      quotation.items.map(item => ({
-        itemCode:
-          item.itemCode ?? '',
+  quotation.items.map(item => ({
+    productId:
+      item.productId,
 
-        description:
-          item.description,
+    itemCode:
+      item.itemCode ?? '',
 
-        quantity:
-          item.quantity,
+    description:
+      item.description,
 
-        unitPrice:
-          item.unitPrice,
+    quantity:
+      item.quantity,
 
-        taxRate:
-          item.taxRate,
-      }));
+    unitPrice:
+      item.unitPrice,
+
+    taxRate:
+      item.taxRate,
+  }));
 
     this.formError.set(null);
 
@@ -487,6 +554,471 @@ export class QuotationsPageComponent {
       .selectedCommercialCondition();
   }
 
+  private loadCatalogTypes(): void {
+    this.salesCatalogService
+      .getTypes()
+      .subscribe({
+        next: values => {
+          this.catalogTypes.set(values);
+        },
+
+        error: () => {
+          this.catalogError.set(
+            'No fue posible cargar el catálogo Lens Art.',
+          );
+        },
+      });
+  }
+
+  private loadAdditionalServices(): void {
+    this.salesCatalogService
+      .getServices()
+      .subscribe({
+        next: services => {
+          this.additionalServices.set(
+            services,
+          );
+        },
+
+        error: () => {
+          this.catalogError.set(
+            'No fue posible cargar los servicios de Lens Art.',
+          );
+        },
+      });
+  }
+
+  selectedAdditionalService():
+    SalesCatalogItem | undefined {
+    if (!this.selectedServiceId) {
+      return undefined;
+    }
+
+    return this.additionalServices()
+      .find(service =>
+        service.id ===
+          this.selectedServiceId,
+      );
+  }
+
+  addAdditionalService(): void {
+    const service =
+      this.selectedAdditionalService();
+
+    if (!service) {
+      return;
+    }
+
+    if (
+      !this.serviceQuantity ||
+      this.serviceQuantity <= 0
+    ) {
+      this.catalogError.set(
+        'La cantidad del servicio debe ser mayor a cero.',
+      );
+
+      return;
+    }
+
+    this.items.push({
+      productId:
+        service.id,
+
+      itemCode:
+        `CAT-${String(
+          service.sourceCatalogId,
+        ).padStart(4, '0')}`,
+
+      description:
+        service.product,
+
+      quantity:
+        Number(
+          this.serviceQuantity,
+        ),
+
+      unitPrice:
+        service.salePriceBeforeTax,
+
+      taxRate:
+        service.taxRatePercent,
+    });
+
+    this.selectedServiceId = '';
+    this.serviceQuantity = 1;
+
+    this.catalogError.set(null);
+  }
+
+  onCatalogTypeChange(): void {
+    this.catalogSelection.lensType = '';
+    this.catalogSelection.material = '';
+    this.catalogSelection.brandLine = '';
+    this.catalogSelection.subBrand = '';
+    this.catalogSelection.product = '';
+    this.catalogSelection.treatment = '';
+
+    this.catalogLensTypes.set([]);
+    this.catalogMaterials.set([]);
+    this.catalogBrandLines.set([]);
+    this.catalogSubBrands.set([]);
+    this.catalogProducts.set([]);
+    this.catalogTreatments.set([]);
+
+    this.resolvedCatalogItem.set(null);
+    this.catalogError.set(null);
+
+    if (!this.catalogSelection.type) {
+      return;
+    }
+
+    this.catalogLoading.set(true);
+
+    this.salesCatalogService
+      .getLensTypes(
+        this.catalogSelection.type,
+      )
+      .subscribe({
+        next: values => {
+          this.catalogLensTypes.set(values);
+          this.catalogLoading.set(false);
+        },
+
+        error: () => {
+          this.catalogLoading.set(false);
+          this.setCatalogLoadError();
+        },
+      });
+  }
+
+  onCatalogLensTypeChange(): void {
+    this.catalogSelection.material = '';
+    this.catalogSelection.brandLine = '';
+    this.catalogSelection.subBrand = '';
+    this.catalogSelection.product = '';
+    this.catalogSelection.treatment = '';
+
+    this.catalogMaterials.set([]);
+    this.catalogBrandLines.set([]);
+    this.catalogSubBrands.set([]);
+    this.catalogProducts.set([]);
+    this.catalogTreatments.set([]);
+
+    this.resolvedCatalogItem.set(null);
+
+    if (
+      !this.catalogSelection.type ||
+      !this.catalogSelection.lensType
+    ) {
+      return;
+    }
+
+    this.catalogLoading.set(true);
+
+    this.salesCatalogService
+      .getMaterials(
+        this.catalogSelection.type,
+        this.catalogSelection.lensType,
+      )
+      .subscribe({
+        next: values => {
+          this.catalogMaterials.set(values);
+          this.catalogLoading.set(false);
+        },
+
+        error: () => {
+          this.catalogLoading.set(false);
+          this.setCatalogLoadError();
+        },
+      });
+  }
+
+  onCatalogMaterialChange(): void {
+    this.catalogSelection.brandLine = '';
+    this.catalogSelection.subBrand = '';
+    this.catalogSelection.product = '';
+    this.catalogSelection.treatment = '';
+
+    this.catalogBrandLines.set([]);
+    this.catalogSubBrands.set([]);
+    this.catalogProducts.set([]);
+    this.catalogTreatments.set([]);
+
+    this.resolvedCatalogItem.set(null);
+
+    if (!this.catalogSelection.material) {
+      return;
+    }
+
+    this.catalogLoading.set(true);
+
+    this.salesCatalogService
+      .getBrandLines(
+        this.catalogSelection.type,
+        this.catalogSelection.lensType,
+        this.catalogSelection.material,
+      )
+      .subscribe({
+        next: values => {
+          this.catalogBrandLines.set(values);
+          this.catalogLoading.set(false);
+        },
+
+        error: () => {
+          this.catalogLoading.set(false);
+          this.setCatalogLoadError();
+        },
+      });
+  }
+
+  onCatalogBrandLineChange(): void {
+    this.catalogSelection.subBrand = '';
+    this.catalogSelection.product = '';
+    this.catalogSelection.treatment = '';
+
+    this.catalogSubBrands.set([]);
+    this.catalogProducts.set([]);
+    this.catalogTreatments.set([]);
+
+    this.resolvedCatalogItem.set(null);
+
+    if (!this.catalogSelection.brandLine) {
+      return;
+    }
+
+    this.catalogLoading.set(true);
+
+    this.salesCatalogService
+      .getSubBrands(
+        this.catalogSelection.type,
+        this.catalogSelection.lensType,
+        this.catalogSelection.material,
+        this.catalogSelection.brandLine,
+      )
+      .subscribe({
+        next: values => {
+          this.catalogSubBrands.set(values);
+          this.catalogLoading.set(false);
+        },
+
+        error: () => {
+          this.catalogLoading.set(false);
+          this.setCatalogLoadError();
+        },
+      });
+  }
+
+  onCatalogSubBrandChange(): void {
+    this.catalogSelection.product = '';
+    this.catalogSelection.treatment = '';
+
+    this.catalogProducts.set([]);
+    this.catalogTreatments.set([]);
+
+    this.resolvedCatalogItem.set(null);
+
+    if (!this.catalogSelection.subBrand) {
+      return;
+    }
+
+    this.catalogLoading.set(true);
+
+    this.salesCatalogService
+      .getProducts(
+        this.catalogSelection.type,
+        this.catalogSelection.lensType,
+        this.catalogSelection.material,
+        this.catalogSelection.brandLine,
+        this.catalogSelection.subBrand,
+      )
+      .subscribe({
+        next: values => {
+          this.catalogProducts.set(values);
+          this.catalogLoading.set(false);
+        },
+
+        error: () => {
+          this.catalogLoading.set(false);
+          this.setCatalogLoadError();
+        },
+      });
+  }
+
+  onCatalogProductChange(): void {
+    this.catalogSelection.treatment = '';
+
+    this.catalogTreatments.set([]);
+    this.resolvedCatalogItem.set(null);
+
+    if (!this.catalogSelection.product) {
+      return;
+    }
+
+    this.catalogLoading.set(true);
+
+    this.salesCatalogService
+      .getTreatments(
+        this.catalogSelection.type,
+        this.catalogSelection.lensType,
+        this.catalogSelection.material,
+        this.catalogSelection.brandLine,
+        this.catalogSelection.subBrand,
+        this.catalogSelection.product,
+      )
+      .subscribe({
+        next: values => {
+          this.catalogTreatments.set(values);
+          this.catalogLoading.set(false);
+        },
+
+        error: () => {
+          this.catalogLoading.set(false);
+          this.setCatalogLoadError();
+        },
+      });
+  }
+
+  onCatalogTreatmentChange(): void {
+    this.resolvedCatalogItem.set(null);
+
+    if (!this.catalogSelection.treatment) {
+      return;
+    }
+
+    this.catalogLoading.set(true);
+    this.catalogError.set(null);
+
+    this.salesCatalogService
+      .resolve(this.catalogSelection)
+      .subscribe({
+        next: item => {
+          this.resolvedCatalogItem.set(item);
+          this.catalogLoading.set(false);
+        },
+
+        error: () => {
+          this.catalogLoading.set(false);
+
+          this.catalogError.set(
+            'No fue posible localizar la combinación seleccionada.',
+          );
+        },
+      });
+  }
+
+  addCatalogItem(): void {
+    const item =
+      this.resolvedCatalogItem();
+
+    if (!item) {
+      return;
+    }
+
+    if (
+      !this.catalogQuantity ||
+      this.catalogQuantity <= 0
+    ) {
+      this.catalogError.set(
+        'La cantidad debe ser mayor a cero.',
+      );
+
+      return;
+    }
+
+    this.items.push({
+      productId:
+        item.id,
+
+      itemCode:
+        `CAT-${String(
+          item.sourceCatalogId,
+        ).padStart(4, '0')}`,
+
+      description:
+        this.buildCatalogDescription(item),
+
+      quantity:
+        Number(this.catalogQuantity),
+
+      unitPrice:
+        item.salePriceBeforeTax,
+
+      taxRate:
+        item.taxRatePercent,
+    });
+
+    this.resetCatalogSelection();
+  }
+
+ buildCatalogDescription(
+  item: SalesCatalogItem,
+): string {
+  if (
+    item.type.toLocaleLowerCase(
+      'es-MX',
+    ) === 'servicio'
+  ) {
+    return item.product;
+  }
+
+  const ignoredValues =
+    new Set([
+      'n/a',
+      'no aplica',
+    ]);
+
+  const values = [
+    item.lensType,
+    item.material,
+    item.brandLine,
+    item.subBrand,
+    item.product,
+    item.treatment,
+  ]
+    .filter(value =>
+      value &&
+      !ignoredValues.has(
+        value.toLocaleLowerCase(
+          'es-MX',
+        ),
+      ),
+    );
+
+  return Array
+    .from(new Set(values))
+    .join(' | ');
+}
+
+  private resetCatalogSelection(): void {
+    this.catalogSelection = {
+      type: '',
+      lensType: '',
+      material: '',
+      brandLine: '',
+      subBrand: '',
+      product: '',
+      treatment: '',
+    };
+
+    this.catalogLensTypes.set([]);
+    this.catalogMaterials.set([]);
+    this.catalogBrandLines.set([]);
+    this.catalogSubBrands.set([]);
+    this.catalogProducts.set([]);
+    this.catalogTreatments.set([]);
+
+    this.resolvedCatalogItem.set(null);
+
+    this.catalogQuantity = 1;
+    this.catalogError.set(null);
+  }
+
+  private setCatalogLoadError(): void {
+    this.catalogError.set(
+      'No fue posible cargar las opciones del catálogo.',
+    );
+  }
+
   addItem(): void {
     this.items.push(
       this.createEmptyItem(),
@@ -542,6 +1074,9 @@ export class QuotationsPageComponent {
 
         items:
           this.items.map(item => ({
+            productId:
+              item.productId,
+
             itemCode:
               item.itemCode.trim() ||
               null,
@@ -976,6 +1511,7 @@ export class QuotationsPageComponent {
   private createEmptyItem():
     DraftQuotationItem {
     return {
+      productId: null,
       itemCode: '',
       description: '',
       quantity: 1,

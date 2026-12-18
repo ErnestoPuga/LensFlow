@@ -1,7 +1,8 @@
 namespace LensFlow.Api.Contracts.Quotations;
 
 public sealed record QuotationItemRequest(
- string? ItemCode,
+    Guid? ProductId,
+    string? ItemCode,
     string Description,
     decimal Quantity,
     decimal UnitPrice,

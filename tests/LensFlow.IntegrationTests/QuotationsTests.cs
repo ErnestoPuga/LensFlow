@@ -388,6 +388,7 @@ public sealed class QuotationsTests
                 Items =
                 [
                     new QuotationItemRequest(
+                        null,
                         "TEST-001",
                         "Concepto inválido",
                         0m,
@@ -962,6 +963,7 @@ public sealed class QuotationsTests
             "Cotización de prueba",
             [
                 new QuotationItemRequest(
+                    null,
                     "TEST-001",
                     "Concepto de prueba",
                     quantity,
@@ -990,6 +992,7 @@ public sealed class QuotationsTests
             "Cotización actualizada",
             [
                 new QuotationItemRequest(
+                    null,
                     "TEST-002",
                     "Concepto actualizado",
                     quantity,
