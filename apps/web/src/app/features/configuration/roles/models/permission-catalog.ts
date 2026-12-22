@@ -104,4 +104,31 @@ export const permissionGroups: PermissionGroup[] = [
       },
     ],
   },
+  {
+    label: 'Pedidos',
+    permissions: [
+      {
+        value: AppPermissions.orders.view,
+        label: 'Consultar pedidos',
+        description: 'Permite visualizar los pedidos comerciales.',
+      },
+      {
+        value: AppPermissions.orders.manage,
+        label: 'Administrar pedidos',
+        description:
+          'Permite confirmar y cancelar pedidos, así como convertir cotizaciones aceptadas.',
+      },
+    ],
+  },
+  {
+    label: 'Historial de ventas',
+    permissions: [
+      {
+        value: AppPermissions.salesHistory.view,
+        label: 'Consultar historial de ventas',
+        description:
+          'Permite consultar las operaciones comerciales históricas.',
+      },
+    ],
+  },
 ];

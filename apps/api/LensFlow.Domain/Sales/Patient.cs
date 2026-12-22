@@ -30,4 +30,7 @@ public sealed class Patient
 
     public ICollection<Quotation> Quotations { get; set; } =
     new List<Quotation>();
+
+    public ICollection<SalesOrder> SalesOrders { get; set; } =
+    new List<SalesOrder>();
 }

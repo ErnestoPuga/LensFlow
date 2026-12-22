@@ -1,0 +1,191 @@
+<section class="direct-sale-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Ventas</span>
+      <h2>Capturar venta</h2>
+      <p>Registra una venta directa sin generar una cotización previa.</p>
+    </div>
+    <span class="direct-badge">Venta directa</span>
+  </header>
+
+  @if (successMessage()) {
+    <div class="success-message">
+      <div>
+        <strong>Venta registrada</strong>
+        <span>{{ successMessage() }}</span>
+      </div>
+      <a routerLink="/ventas/pedidos">Ver pedidos</a>
+    </div>
+  }
+
+  @if (referenceError()) {
+    <div class="page-alert error">
+      <span>{{ referenceError() }}</span>
+      <button type="button" (click)="loadReferenceData()">Reintentar</button>
+    </div>
+  }
+
+  <section class="sale-card">
+    <div class="section-heading">
+      <div class="section-number">1</div>
+      <div>
+        <h3>Cliente y condiciones</h3>
+        <p>Selecciona la óptica, el paciente y la fecha de la operación.</p>
+      </div>
+    </div>
+
+    <div class="form-grid customer-grid">
+      <label class="form-field">
+        <span>Óptica / cliente *</span>
+        <select
+          [(ngModel)]="form.opticalCustomerId"
+          [disabled]="loadingReferenceData()"
+          (ngModelChange)="onCustomerChange()">
+          <option value="">Selecciona una óptica</option>
+          @for (customer of availableCustomers(); track customer.id) {
+            <option [value]="customer.id">
+              {{ customer.code }} — {{ customer.tradeName }}
+            </option>
+          }
+        </select>
+      </label>
+
+      <label class="form-field">
+        <span>Paciente</span>
+        <select
+          [(ngModel)]="form.patientId"
+          [disabled]="!form.opticalCustomerId">
+          <option value="">Sin paciente</option>
+          @for (patient of availablePatients(); track patient.id) {
+            <option [value]="patient.id">{{ patientName(patient) }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="form-field date-field">
+        <span>Fecha de venta *</span>
+        <input type="date" [(ngModel)]="form.orderDate" />
+      </label>
+    </div>
+
+    @if (form.opticalCustomerId && selectedCommercialCondition(); as condition) {
+      <section class="commercial-summary">
+        <div><span>Descuento</span><strong>{{ condition.discountPercent }}%</strong></div>
+        <div><span>Crédito</span><strong>{{ condition.creditEnabled ? 'Sí' : 'No' }}</strong></div>
+        <div><span>Días</span><strong>{{ condition.creditEnabled ? condition.creditDays : '—' }}</strong></div>
+        <div><span>Límite</span><strong>{{ condition.creditEnabled ? formatCurrency(condition.creditLimit) : '—' }}</strong></div>
+      </section>
+    } @else if (form.opticalCustomerId) {
+      <div class="commercial-warning">
+        Esta óptica no tiene una condición comercial activa.
+      </div>
+    }
+  </section>
+
+  <section class="sale-card">
+    <div class="section-heading">
+      <div class="section-number">2</div>
+      <div>
+        <h3>Catálogo Lens Art</h3>
+        <p>Configura el lente para localizar el producto y precio vigentes.</p>
+      </div>
+      @if (catalogLoading()) { <span class="loading-label">Cargando...</span> }
+    </div>
+
+    @if (catalogError()) { <div class="page-alert error">{{ catalogError() }}</div> }
+
+    <div class="catalog-grid">
+      <label class="form-field"><span>Tipo</span><select [(ngModel)]="catalogSelection.type" (ngModelChange)="onCatalogTypeChange()"><option value="">Selecciona</option>@for (value of catalogTypes(); track value) { <option [value]="value">{{ value }}</option> }</select></label>
+      <label class="form-field"><span>Lente</span><select [(ngModel)]="catalogSelection.lensType" [disabled]="!catalogSelection.type" (ngModelChange)="onCatalogLensTypeChange()"><option value="">Selecciona</option>@for (value of catalogLensTypes(); track value) { <option [value]="value">{{ value }}</option> }</select></label>
+      <label class="form-field"><span>Material</span><select [(ngModel)]="catalogSelection.material" [disabled]="!catalogSelection.lensType" (ngModelChange)="onCatalogMaterialChange()"><option value="">Selecciona</option>@for (value of catalogMaterials(); track value) { <option [value]="value">{{ value }}</option> }</select></label>
+      <label class="form-field"><span>Línea</span><select [(ngModel)]="catalogSelection.brandLine" [disabled]="!catalogSelection.material" (ngModelChange)="onCatalogBrandLineChange()"><option value="">Selecciona</option>@for (value of catalogBrandLines(); track value) { <option [value]="value">{{ value }}</option> }</select></label>
+      <label class="form-field"><span>Submarca</span><select [(ngModel)]="catalogSelection.subBrand" [disabled]="!catalogSelection.brandLine" (ngModelChange)="onCatalogSubBrandChange()"><option value="">Selecciona</option>@for (value of catalogSubBrands(); track value) { <option [value]="value">{{ value }}</option> }</select></label>
+      <label class="form-field"><span>Producto</span><select [(ngModel)]="catalogSelection.product" [disabled]="!catalogSelection.subBrand" (ngModelChange)="onCatalogProductChange()"><option value="">Selecciona</option>@for (value of catalogProducts(); track value) { <option [value]="value">{{ value }}</option> }</select></label>
+      <label class="form-field"><span>Tratamiento</span><select [(ngModel)]="catalogSelection.treatment" [disabled]="!catalogSelection.product" (ngModelChange)="onCatalogTreatmentChange()"><option value="">Selecciona</option>@for (value of catalogTreatments(); track value) { <option [value]="value">{{ value }}</option> }</select></label>
+    </div>
+
+    @if (resolvedCatalogItem(); as item) {
+      <section class="catalog-result">
+        <div class="product-summary">
+          <span class="catalog-code">{{ catalogCode(item.sourceCatalogId) }}</span>
+          <strong>{{ buildCatalogDescription(item) }}</strong>
+          <small>{{ item.unitNote }}</small>
+        </div>
+        <div><span>Precio antes IVA</span><strong>{{ formatCurrency(item.salePriceBeforeTax) }}</strong></div>
+        <div><span>IVA</span><strong>{{ item.taxRatePercent }}%</strong></div>
+        <div><span>Precio catálogo</span><strong>{{ formatCurrency(item.salePriceWithTax) }}</strong></div>
+        <label class="quantity-field"><span>Cantidad</span><input type="number" min="0.0001" step="1" [(ngModel)]="catalogQuantity" /></label>
+        <button class="primary-button" type="button" (click)="addCatalogItem()">+ Agregar a venta</button>
+      </section>
+    }
+  </section>
+
+  <section class="sale-card">
+    <div class="section-heading compact-heading">
+      <div class="section-number">3</div>
+      <div><h3>Servicio adicional</h3><p>Agrega servicios disponibles en el catálogo Lens Art.</p></div>
+    </div>
+    <div class="service-grid">
+      <label class="form-field"><span>Servicio</span><select [(ngModel)]="selectedServiceId"><option value="">Sin servicio adicional</option>@for (service of additionalServices(); track service.id) { <option [value]="service.id">{{ service.product }} — {{ formatCurrency(service.salePriceWithTax) }}</option> }</select></label>
+      <label class="form-field quantity-field"><span>Cantidad</span><input type="number" min="0.0001" step="1" [(ngModel)]="serviceQuantity" [disabled]="!selectedServiceId" /></label>
+      <button class="secondary-button align-end" type="button" [disabled]="!selectedServiceId" (click)="addAdditionalService()">+ Agregar servicio</button>
+    </div>
+    @if (selectedAdditionalService(); as service) {
+      <div class="service-preview"><strong>{{ service.product }}</strong><span>{{ formatCurrency(service.salePriceBeforeTax) }} antes de IVA</span><span>IVA {{ service.taxRatePercent }}%</span><span>{{ service.unitNote }}</span></div>
+    }
+  </section>
+
+  <section class="sale-card concepts-card">
+    <div class="section-heading">
+      <div class="section-number">4</div>
+      <div><h3>Conceptos</h3><p>Productos del catálogo y conceptos extraordinarios de la venta.</p></div>
+      <button class="secondary-button heading-action" type="button" (click)="addManualItem()">+ Concepto manual</button>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>Código</th><th>Descripción</th><th>Cantidad</th><th>Precio</th><th>IVA</th><th>Total</th><th></th></tr></thead>
+        <tbody>
+          @if (items.length === 0) { <tr><td colspan="7" class="empty-items">Agrega un producto, servicio o concepto manual.</td></tr> }
+          @for (item of items; track $index; let index = $index) {
+            <tr>
+              <td><input class="table-input code-input" type="text" placeholder="Opcional" [readonly]="!!item.productId" [(ngModel)]="item.itemCode" /></td>
+              <td><input class="table-input description-input" type="text" placeholder="Descripción" maxlength="300" [readonly]="!!item.productId" [(ngModel)]="item.description" /></td>
+              <td><input class="table-input number-input" type="number" min="0.0001" step="1" [(ngModel)]="item.quantity" /></td>
+              <td><input class="table-input number-input" type="number" min="0" step="0.01" [readonly]="!!item.productId" [(ngModel)]="item.unitPrice" /></td>
+              <td><input class="table-input tax-input" type="number" min="0" max="100" step="0.01" [readonly]="!!item.productId" [(ngModel)]="item.taxRate" /></td>
+              <td class="item-total">{{ formatCurrency(itemPreviewTotal(item)) }}</td>
+              <td><button class="remove-button" type="button" aria-label="Eliminar concepto" (click)="removeItem(index)">×</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sale-card final-card">
+    <div class="notes-area">
+      <div class="section-heading compact-heading">
+        <div class="section-number">5</div>
+        <div><h3>Notas</h3><p>Información adicional para el pedido.</p></div>
+      </div>
+      <textarea rows="5" maxlength="1000" placeholder="Observaciones de la venta..." [(ngModel)]="form.notes"></textarea>
+      <small>{{ form.notes.length }}/1000</small>
+    </div>
+
+    <aside class="totals-card">
+      <h3>Resumen de venta</h3>
+      <div><span>Subtotal</span><strong>{{ formatCurrency(previewSubtotal()) }}</strong></div>
+      <div><span>Descuento</span><strong>- {{ formatCurrency(previewDiscount()) }}</strong></div>
+      <div><span>IVA</span><strong>{{ formatCurrency(previewTax()) }}</strong></div>
+      <div class="grand-total"><span>TOTAL</span><strong>{{ formatCurrency(previewTotal()) }}</strong></div>
+
+      @if (formError()) { <div class="form-error">{{ formError() }}</div> }
+
+      <button class="confirm-button" type="button" [disabled]="saving() || loadingReferenceData()" (click)="confirmSale()">
+        {{ saving() ? 'Registrando venta...' : 'Confirmar venta' }}
+      </button>
+      <p class="confirmation-note">Se creará un pedido confirmado con origen Venta directa.</p>
+    </aside>
+  </section>
+</section>

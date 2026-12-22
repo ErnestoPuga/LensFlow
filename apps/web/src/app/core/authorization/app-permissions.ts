@@ -37,9 +37,18 @@ export const AppPermissions = {
   },
 
   quotations: {
-  view: 'Quotations.View',
-  manage: 'Quotations.Manage',
-},
+    view: 'Quotations.View',
+    manage: 'Quotations.Manage',
+  },
+
+  orders: {
+    view: 'Orders.View',
+    manage: 'Orders.Manage',
+  },
+
+  salesHistory: {
+    view: 'SalesHistory.View',
+  },
 
 } as const;
 

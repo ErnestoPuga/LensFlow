@@ -67,6 +67,12 @@ public sealed class LensFlowDbContext
     public DbSet<SalesCatalogItem> SalesCatalogItems
     => Set<SalesCatalogItem>();
 
+    public DbSet<SalesOrder> SalesOrders =>
+        Set<SalesOrder>();
+
+    public DbSet<SalesOrderItem> SalesOrderItems =>
+        Set<SalesOrderItem>();
+
     public DbSet<CommercialCondition>
     CommercialConditions =>
         Set<CommercialCondition>();

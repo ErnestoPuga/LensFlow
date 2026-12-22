@@ -64,6 +64,17 @@ public static class Permissions
     public const string Manage = "Quotations.Manage";
 }
 
+    public static class Orders
+    {
+        public const string View = "Orders.View";
+        public const string Manage = "Orders.Manage";
+    }
+
+    public static class SalesHistory
+    {
+        public const string View = "SalesHistory.View";
+    }
+
     public static IReadOnlyCollection<string> All { get; } =
         new[]
         {
@@ -94,6 +105,11 @@ public static class Permissions
 
             Quotations.View,
             Quotations.Manage,
+
+            Orders.View,
+            Orders.Manage,
+
+            SalesHistory.View,
 
             SalesCatalog.View,
             SalesCatalog.Manage,

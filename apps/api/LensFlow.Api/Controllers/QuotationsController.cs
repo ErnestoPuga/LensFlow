@@ -682,10 +682,11 @@ public sealed class QuotationsController : ControllerBase
                             catalogItem.Id,
 
                         ItemCode =
-                            $"CAT-{catalogItem.SourceCatalogId:D4}",
+                            SalesCatalogItemFormatter.BuildCode(
+                                catalogItem),
 
                         Description =
-                            BuildCatalogDescription(
+                            SalesCatalogItemFormatter.BuildDescription(
                                 catalogItem),
 
                         Quantity =
@@ -896,46 +897,6 @@ public sealed class QuotationsController : ControllerBase
                 .ToString("N")[..6]
                 .ToUpperInvariant();
     }
-
-    private static string BuildCatalogDescription(
-    SalesCatalogItem item)
-{
-    if (
-        item.Type.Equals(
-            "Servicio",
-            StringComparison.OrdinalIgnoreCase))
-    {
-        return item.Product.Trim();
-    }
-
-    var ignoredValues =
-        new HashSet<string>(
-            StringComparer.OrdinalIgnoreCase)
-        {
-            "N/A",
-            "No aplica"
-        };
-
-    var values =
-        new[]
-        {
-            item.LensType,
-            item.Material,
-            item.BrandLine,
-            item.SubBrand,
-            item.Product,
-            item.Treatment
-        }
-        .Where(value =>
-            !string.IsNullOrWhiteSpace(value) &&
-            !ignoredValues.Contains(value))
-        .Distinct(
-            StringComparer.OrdinalIgnoreCase);
-
-    return string.Join(
-        " | ",
-        values);
-}
 
     private static QuotationResponse ToResponse(
         Quotation quotation)

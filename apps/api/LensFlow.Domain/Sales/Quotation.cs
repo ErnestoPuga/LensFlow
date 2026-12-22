@@ -49,4 +49,6 @@ public sealed class Quotation
 
     public ICollection<QuotationItem> Items { get; set; } =
         new List<QuotationItem>();
+
+    public SalesOrder? SalesOrder { get; set; }
 }

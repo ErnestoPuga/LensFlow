@@ -138,6 +138,40 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'ventas/pedidos',
+        title: 'Pedidos | LensFlow',
+        data: {
+          eyebrow: 'Ventas',
+          title: 'Pedidos',
+          description:
+            'Consulta y administra los pedidos comerciales de Lens Art.',
+          badge: 'PE',
+        },
+        loadComponent: () =>
+          import(
+            './features/sales/orders/pages/orders-page/orders-page.component'
+          ).then(
+            (module) => module.OrdersPageComponent,
+          ),
+      },
+      {
+        path: 'ventas/capturar-venta',
+        title: 'Capturar venta | LensFlow',
+        data: {
+          eyebrow: 'Ventas',
+          title: 'Capturar venta',
+          description:
+            'Registra una venta directa sin generar una cotización previa.',
+          badge: 'CV',
+        },
+        loadComponent: () =>
+          import(
+            './features/sales/direct-sale/pages/direct-sale-page/direct-sale-page.component'
+          ).then(
+            (module) => module.DirectSalePageComponent,
+          ),
+      },
+      {
         path: 'ventas/clientes',
         title: 'Ópticas / clientes | LensFlow',
         data: {
@@ -189,6 +223,23 @@ export const routes: Routes = [
           ).then(
             (module) =>
               module.CommercialConditionsPageComponent,
+          ),
+      },
+      {
+        path: 'ventas/historial',
+        title: 'Historial de ventas | LensFlow',
+        data: {
+          eyebrow: 'Ventas',
+          title: 'Historial de ventas',
+          description:
+            'Consulta las operaciones comerciales registradas en LensFlow.',
+          badge: 'HV',
+        },
+        loadComponent: () =>
+          import(
+            './features/sales/sales-history/pages/sales-history-page/sales-history-page.component'
+          ).then(
+            (module) => module.SalesHistoryPageComponent,
           ),
       },
     ],

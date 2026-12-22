@@ -62,6 +62,18 @@ import {
   SalesCatalogService,
 } from '../../../sales-catalog/data-access/sales-catalog.service';
 
+import {
+  AppPermissions,
+} from '../../../../../core/authorization/app-permissions';
+
+import {
+  AuthSessionStore,
+} from '../../../../../core/auth/auth-session.store';
+
+import {
+  OrdersService,
+} from '../../../orders/data-access/orders.service';
+
 
 interface DraftQuotationItem {
   productId: string | null;
@@ -89,6 +101,12 @@ interface DraftQuotationItem {
 export class QuotationsPageComponent {
   private readonly quotationsService =
     inject(QuotationsService);
+
+  private readonly ordersService =
+    inject(OrdersService);
+
+  private readonly session =
+    inject(AuthSessionStore);
 
   private readonly customersService =
     inject(CustomersService);
@@ -153,6 +171,16 @@ private readonly salesCatalogService =
 
   readonly statusUpdating =
     signal(false);
+
+  readonly convertingToOrder =
+    signal(false);
+
+  readonly canManageOrders = computed(
+    () =>
+      this.session.user()?.permissions.includes(
+        AppPermissions.orders.manage,
+      ) ?? false,
+  );
 
 
   readonly catalogTypes =
@@ -347,7 +375,10 @@ catalogSelection: SalesCatalogSelection = {
   }
 
   closeDetail(): void {
-    if (this.sendingQuotation()) {
+    if (
+      this.sendingQuotation() ||
+      this.convertingToOrder()
+    ) {
       return;
     }
 
@@ -1246,6 +1277,82 @@ catalogSelection: SalesCatalogSelection = {
       'Cancelled',
       `Cotización ${quotation.folio} cancelada.`,
     );
+  }
+
+  convertToOrder(): void {
+    const quotation =
+      this.selectedQuotation();
+
+    if (
+      !quotation ||
+      quotation.status !== 'Accepted' ||
+      !this.canManageOrders()
+    ) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      `¿Deseas convertir la cotización ${quotation.folio} en pedido?`,
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.convertingToOrder.set(true);
+    this.detailError.set(null);
+
+    this.ordersService
+      .createFromQuotation(quotation.id)
+      .subscribe({
+        next: order => {
+          this.convertingToOrder.set(false);
+
+          const converted = {
+            ...quotation,
+            status: 'ConvertedToOrder' as const,
+            updatedAtUtc: new Date().toISOString(),
+          };
+
+          this.selectedQuotation.set(converted);
+          this.quotations.update(quotations =>
+            quotations.map(current =>
+              current.id === quotation.id
+                ? converted
+                : current,
+            ),
+          );
+          this.successMessage.set(
+            `Pedido ${order.folio} creado correctamente.`,
+          );
+          this.loadQuotations();
+        },
+        error: error => {
+          this.convertingToOrder.set(false);
+
+          switch (error?.error?.code) {
+            case 'QUOTATION_NOT_FOUND':
+              this.detailError.set(
+                'La cotización ya no existe.',
+              );
+              break;
+            case 'QUOTATION_NOT_ACCEPTED':
+              this.detailError.set(
+                'Sólo una cotización aceptada puede convertirse en pedido.',
+              );
+              break;
+            case 'QUOTATION_ALREADY_CONVERTED':
+              this.detailError.set(
+                'La cotización ya fue convertida en pedido.',
+              );
+              break;
+            default:
+              this.detailError.set(
+                'No fue posible convertir la cotización en pedido.',
+              );
+          }
+        },
+      });
   }
 
   previewSubtotal(): number {

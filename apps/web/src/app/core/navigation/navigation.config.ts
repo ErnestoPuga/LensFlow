@@ -70,10 +70,23 @@ export const navigationModules: readonly NavigationModule[] = [
         enabled: true,
       },
 
-      ...disabledItems([
-        ['orders', 'Pedidos'],
-        ['capture', 'Capturar venta'],
-      ]),
+      {
+        id: 'orders',
+        label: 'Pedidos',
+        route: '/ventas/pedidos',
+        requiredPermission:
+          AppPermissions.orders.view,
+        enabled: true,
+      },
+
+      {
+        id: 'capture',
+        label: 'Capturar venta',
+        route: '/ventas/capturar-venta',
+        requiredPermission:
+          AppPermissions.orders.manage,
+        enabled: true,
+      },
 
       {
         id: 'clients',
@@ -102,9 +115,14 @@ export const navigationModules: readonly NavigationModule[] = [
         enabled: true,
       },
 
-      ...disabledItems([
-        ['history', 'Historial'],
-      ]),
+      {
+        id: 'history',
+        label: 'Historial',
+        route: '/ventas/historial',
+        requiredPermission:
+          AppPermissions.salesHistory.view,
+        enabled: true,
+      },
     ],
   },
   {

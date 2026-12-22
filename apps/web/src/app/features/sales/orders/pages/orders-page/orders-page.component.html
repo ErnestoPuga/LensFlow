@@ -1,0 +1,148 @@
+<section class="orders-page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">Ventas</span>
+      <h2>Pedidos</h2>
+      <p>Consulta y administra los pedidos comerciales de Lens Art.</p>
+    </div>
+  </header>
+
+  @if (successMessage()) {
+    <div class="success-message">
+      <strong>Operación completada</strong>
+      <span>{{ successMessage() }}</span>
+    </div>
+  }
+
+  <section class="orders-card">
+    <div class="card-header">
+      <div>
+        <h3>Pedidos registrados</h3>
+        @if (!loading() && !errorMessage()) {
+          <span>{{ orders().length }} {{ orders().length === 1 ? 'pedido' : 'pedidos' }}</span>
+        }
+      </div>
+      <button class="refresh-button" type="button" [disabled]="loading()" (click)="loadOrders()">
+        Actualizar
+      </button>
+    </div>
+
+    <div class="orders-toolbar">
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input
+          type="search"
+          placeholder="Buscar por folio, cliente, paciente, origen o estado..."
+          [value]="searchTerm()"
+          (input)="updateSearch($event)"
+        />
+        @if (searchTerm()) {
+          <button class="clear-search" type="button" aria-label="Limpiar búsqueda" (click)="searchTerm.set('')">×</button>
+        }
+      </div>
+      @if (searchTerm()) {
+        <span class="search-results">{{ filteredOrders().length }} {{ filteredOrders().length === 1 ? 'resultado' : 'resultados' }}</span>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="state"><div class="spinner"></div><p>Cargando pedidos...</p></div>
+    } @else if (errorMessage()) {
+      <div class="state error-state">
+        <strong>No pudimos cargar los pedidos</strong>
+        <p>{{ errorMessage() }}</p>
+        <button class="secondary-button" type="button" (click)="loadOrders()">Intentar nuevamente</button>
+      </div>
+    } @else if (orders().length === 0) {
+      <div class="state"><strong>No hay pedidos registrados</strong><p>Los pedidos creados en LensFlow aparecerán aquí.</p></div>
+    } @else if (filteredOrders().length === 0) {
+      <div class="state">
+        <strong>No encontramos coincidencias</strong>
+        <p>No hay pedidos que coincidan con "{{ searchTerm() }}".</p>
+        <button class="secondary-button" type="button" (click)="searchTerm.set('')">Limpiar búsqueda</button>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Folio</th><th>Origen</th><th>Óptica / cliente</th><th>Paciente</th><th>Fecha</th><th>Estado</th><th>Total</th><th class="actions-column">Ver</th></tr></thead>
+          <tbody>
+            @for (order of filteredOrders(); track order.id) {
+              <tr>
+                <td><span class="folio-badge">{{ order.folio }}</span></td>
+                <td>{{ originLabel(order.origin) }}</td>
+                <td><strong>{{ order.opticalCustomerTradeName }}</strong><small>{{ order.opticalCustomerCode }}</small></td>
+                <td>{{ order.patientName || 'Sin paciente' }}</td>
+                <td>{{ formatDate(order.orderDate) }}</td>
+                <td><span class="status-badge" [attr.data-status]="order.status">{{ statusLabel(order.status) }}</span></td>
+                <td><strong>{{ formatCurrency(order.total) }}</strong></td>
+                <td class="actions-column"><button class="action-button" type="button" (click)="openDetail(order)">Ver detalle</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</section>
+
+@if (selectedOrder(); as order) {
+  <div class="modal-backdrop" (click)="closeDetail()">
+    <section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="order-detail-title" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div><span class="eyebrow">{{ order.folio }}</span><h2 id="order-detail-title">Detalle de pedido</h2><p>{{ order.opticalCustomerTradeName }}</p></div>
+        <button class="close-button" type="button" aria-label="Cerrar detalle" [disabled]="statusUpdating()" (click)="closeDetail()">×</button>
+      </header>
+
+      <div class="modal-body">
+        @if (detailLoading()) {
+          <div class="detail-loading"><div class="spinner"></div><span>Cargando detalle...</span></div>
+        }
+        @if (detailError()) { <div class="form-error">{{ detailError() }}</div> }
+
+        <section class="detail-grid">
+          <div><span>Origen</span><strong>{{ originLabel(order.origin) }}</strong></div>
+          <div><span>Estado</span><strong>{{ statusLabel(order.status) }}</strong></div>
+          <div><span>Óptica / cliente</span><strong>{{ order.opticalCustomerCode }} — {{ order.opticalCustomerTradeName }}</strong></div>
+          <div><span>Paciente</span><strong>{{ order.patientName || 'Sin paciente' }}</strong></div>
+          <div><span>Fecha del pedido</span><strong>{{ formatDate(order.orderDate) }}</strong></div>
+          <div><span>Cotización origen</span><strong>{{ order.quotationId ? 'Vinculada' : 'No aplica' }}</strong></div>
+        </section>
+
+        <section class="commercial-summary">
+          <div><span>Descuento</span><strong>{{ order.discountPercentApplied }}%</strong></div>
+          <div><span>Crédito</span><strong>{{ order.creditEnabledApplied ? 'Sí' : 'No' }}</strong></div>
+          <div><span>Días</span><strong>{{ order.creditEnabledApplied ? order.creditDaysApplied : '—' }}</strong></div>
+          <div><span>Límite</span><strong>{{ order.creditEnabledApplied ? formatCurrency(order.creditLimitApplied) : '—' }}</strong></div>
+        </section>
+
+        <section class="items-section">
+          <h3>Conceptos</h3>
+          <div class="table-wrapper"><table><thead><tr><th>Código</th><th>Descripción</th><th>Cantidad</th><th>Precio</th><th>IVA</th><th>Subtotal</th><th>Total</th></tr></thead><tbody>
+            @for (item of order.items; track item.id) {
+              <tr><td>{{ item.itemCode || '—' }}</td><td>{{ item.description }}</td><td>{{ item.quantity }}</td><td>{{ formatCurrency(item.unitPrice) }}</td><td>{{ item.taxRate }}%</td><td>{{ formatCurrency(item.subtotal) }}</td><td><strong>{{ formatCurrency(item.total) }}</strong></td></tr>
+            }
+          </tbody></table></div>
+        </section>
+
+        @if (order.notes) { <section class="notes"><h3>Notas</h3><p>{{ order.notes }}</p></section> }
+
+        <section class="totals-card">
+          <div><span>Subtotal</span><strong>{{ formatCurrency(order.subtotal) }}</strong></div>
+          <div><span>Descuento</span><strong>- {{ formatCurrency(order.discountAmount) }}</strong></div>
+          <div><span>IVA</span><strong>{{ formatCurrency(order.taxAmount) }}</strong></div>
+          <div class="grand-total"><span>TOTAL</span><strong>{{ formatCurrency(order.total) }}</strong></div>
+        </section>
+      </div>
+
+      <footer class="modal-footer">
+        <button class="secondary-button" type="button" [disabled]="statusUpdating()" (click)="closeDetail()">Cerrar</button>
+        @if (canManage() && (order.status === 'Draft' || order.status === 'Confirmed')) {
+          <button class="danger-button" type="button" [disabled]="statusUpdating()" (click)="cancelOrder()">Cancelar pedido</button>
+        }
+        @if (canManage() && order.status === 'Draft') {
+          <button class="primary-button" type="button" [disabled]="statusUpdating()" (click)="confirmOrder()">{{ statusUpdating() ? 'Procesando...' : 'Confirmar pedido' }}</button>
+        }
+      </footer>
+    </section>
+  </div>
+}

@@ -1,0 +1,28 @@
+namespace LensFlow.Api.Contracts.Orders;
+
+public sealed record OrderResponse(
+    Guid Id,
+    string Folio,
+    Guid? QuotationId,
+    string Origin,
+    Guid OpticalCustomerId,
+    string OpticalCustomerCode,
+    string OpticalCustomerTradeName,
+    Guid? PatientId,
+    string? PatientName,
+    DateOnly OrderDate,
+    string Status,
+    decimal DiscountPercentApplied,
+    bool CreditEnabledApplied,
+    int CreditDaysApplied,
+    decimal CreditLimitApplied,
+    decimal Subtotal,
+    decimal DiscountAmount,
+    decimal TaxAmount,
+    decimal Total,
+    string? Notes,
+    DateTime CreatedAtUtc,
+    DateTime? UpdatedAtUtc,
+    DateTime? ConfirmedAtUtc,
+    DateTime? CancelledAtUtc,
+    IReadOnlyCollection<OrderItemResponse> Items);

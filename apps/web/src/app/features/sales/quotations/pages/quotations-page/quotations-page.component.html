@@ -1016,7 +1016,7 @@
           type="button"
           class="modal-close"
           aria-label="Cerrar detalle"
-          [disabled]="sendingQuotation()"
+          [disabled]="sendingQuotation() || convertingToOrder()"
           (click)="closeDetail()">
           ×
         </button>
@@ -1167,7 +1167,7 @@
   <button
     type="button"
     class="secondary-button"
-    [disabled]="statusUpdating()"
+    [disabled]="statusUpdating() || convertingToOrder()"
     (click)="closeDetail()">
     Cerrar
   </button>
@@ -1239,10 +1239,24 @@
     <button
       type="button"
       class="danger-button"
-      [disabled]="statusUpdating()"
+      [disabled]="statusUpdating() || convertingToOrder()"
       (click)="cancelQuotation()">
       Cancelar cotización
     </button>
+
+    @if (canManageOrders()) {
+      <button
+        type="button"
+        class="success-button"
+        [disabled]="statusUpdating() || convertingToOrder()"
+        (click)="convertToOrder()">
+        @if (convertingToOrder()) {
+          Creando pedido...
+        } @else {
+          Convertir a pedido
+        }
+      </button>
+    }
   }
 </footer>
     </section>

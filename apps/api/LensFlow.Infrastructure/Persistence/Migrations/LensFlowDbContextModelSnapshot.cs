@@ -636,6 +636,157 @@ namespace LensFlow.Infrastructure.Persistence.Migrations
                     b.ToTable("SalesCatalogItems", "sales");
                 });
 
+            modelBuilder.Entity("LensFlow.Domain.Sales.SalesOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CancelledAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ConfirmedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreditDaysApplied")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("CreditEnabledApplied")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("CreditLimitApplied")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("DiscountPercentApplied")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("Folio")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("OpticalCustomerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly>("OrderDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid?>("PatientId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("QuotationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TaxAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Folio")
+                        .IsUnique();
+
+                    b.HasIndex("OpticalCustomerId");
+
+                    b.HasIndex("OrderDate");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("QuotationId")
+                        .IsUnique()
+                        .HasFilter("[QuotationId] IS NOT NULL");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("SalesOrders", "sales");
+                });
+
+            modelBuilder.Entity("LensFlow.Domain.Sales.SalesOrderItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("ItemCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<Guid>("SalesOrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TaxAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TaxRate")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SalesOrderId");
+
+                    b.ToTable("SalesOrderItems", "sales");
+                });
+
             modelBuilder.Entity("LensFlow.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -907,6 +1058,42 @@ namespace LensFlow.Infrastructure.Persistence.Migrations
                     b.Navigation("Quotation");
                 });
 
+            modelBuilder.Entity("LensFlow.Domain.Sales.SalesOrder", b =>
+                {
+                    b.HasOne("LensFlow.Domain.Sales.OpticalCustomer", "OpticalCustomer")
+                        .WithMany("SalesOrders")
+                        .HasForeignKey("OpticalCustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LensFlow.Domain.Sales.Patient", "Patient")
+                        .WithMany("SalesOrders")
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LensFlow.Domain.Sales.Quotation", "Quotation")
+                        .WithOne("SalesOrder")
+                        .HasForeignKey("LensFlow.Domain.Sales.SalesOrder", "QuotationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("OpticalCustomer");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("Quotation");
+                });
+
+            modelBuilder.Entity("LensFlow.Domain.Sales.SalesOrderItem", b =>
+                {
+                    b.HasOne("LensFlow.Domain.Sales.SalesOrder", "SalesOrder")
+                        .WithMany("Items")
+                        .HasForeignKey("SalesOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SalesOrder");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", null)
@@ -965,14 +1152,25 @@ namespace LensFlow.Infrastructure.Persistence.Migrations
                     b.Navigation("Patients");
 
                     b.Navigation("Quotations");
+
+                    b.Navigation("SalesOrders");
                 });
 
             modelBuilder.Entity("LensFlow.Domain.Sales.Patient", b =>
                 {
                     b.Navigation("Quotations");
+
+                    b.Navigation("SalesOrders");
                 });
 
             modelBuilder.Entity("LensFlow.Domain.Sales.Quotation", b =>
+                {
+                    b.Navigation("Items");
+
+                    b.Navigation("SalesOrder");
+                });
+
+            modelBuilder.Entity("LensFlow.Domain.Sales.SalesOrder", b =>
                 {
                     b.Navigation("Items");
                 });
